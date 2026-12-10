@@ -281,18 +281,39 @@ function watchCfg(cb){
 }
 function isOpen(){return !!cfg.open}
 function upd(id,data){return sb.from("anmeldungen").update(toRow(data)).eq("id",id).then(chk).then(function(){if(refreshNow)refreshNow()})}
+var SKEY="";
+function dropKey(){SKEY="";store("skey",null);canEdit=false}
+function checkKey(){
+  var h=hashParts(),k=(h[0]==="toni"||h[0]==="anzeige")?(h[1]||""):"";
+  if(k){SKEY=k;store("skey",k)}else if(!SKEY){SKEY=store("skey")||""}
+  if(sb&&SKEY){
+    canEdit=true;
+    if(!sb.keyMode){
+      sb.keyMode=true;sb.from=keyQuery;
+      sb.rpc("lkw_staff_cfg",{p_key:SKEY}).then(function(r){if(!r.error&&!r.data){dropKey();route()}});
+    }
+  }
+}
+function keyQuery(table){
+  var q={op:"select",f:{},vals:null};
+  var api={select:function(){return api},order:function(){return api},maybeSingle:function(){return api},
+    eq:function(k,val){q.f[k]=val;return api},update:function(val){q.op="update";q.vals=val;return api},
+    then:function(ok,no){return run().then(ok,no)}};
+  function run(){
+    var call;
+    if(table==="anmeldungen")call=q.op==="update"?sb.rpc("lkw_staff_update",{p_key:SKEY,p_id:q.f.id,p_data:q.vals}):sb.rpc("lkw_staff_day",{p_key:SKEY,p_tag:q.f.tag});
+    else call=q.op==="update"?sb.rpc("lkw_staff_betrieb",{p_key:SKEY,p_data:q.vals}):sb.rpc("lkw_staff_cfg",{p_key:SKEY});
+    return Promise.resolve(call).then(function(r){
+      if(!r.error&&(r.data===null||r.data===false))return {data:null,error:{message:"Zugang abgelehnt"}};
+      return r;
+    });
+  }
+  return api;
+}
 function renderLogin(){
   document.body.classList.remove("tv");
-  $app.innerHTML='<div class="wrap"><div class="brand"><div><small>Baum Gartenbau · Verladung</small><h1>Anmeldung Büro</h1></div></div><form class="card" id="lf"><label>E-Mail<input id="lf_m" type="email" autocomplete="username" required></label><label>Passwort<input id="lf_p" type="password" autocomplete="current-password" required></label><div id="lf_e" class="msg bad" hidden></div><button class="btn" type="submit">Anmelden</button></form></div>';
-  document.getElementById("lf").addEventListener("submit",function(e){
-    e.preventDefault();
-    sb.auth.signInWithPassword({email:v("lf_m"),password:document.getElementById("lf_p").value}).then(function(r){
-      if(r.error){var m=document.getElementById("lf_e");m.hidden=false;m.textContent="Anmeldung fehlgeschlagen. Bitte E-Mail und Passwort prüfen.";return}
-      canEdit=true;route();
-    });
-  });
+  $app.innerHTML='<div class="wrap"><div class="empty">Diese Ansicht ist nur für das Büro. Bitte mit der Datei „Verladung starten“ oder „Verladung Toni“ öffnen.</div></div>';
 }
-
 /* ---------- Temperaturlogik ---------- */
 function tstate(d){
   if(d.keineKuehlung)return {k:"ok",t:"keine Kühlung"};
@@ -309,6 +330,7 @@ var ticker=null;
 function clearAll(){unsub.forEach(function(u){try{u()}catch(e){}});unsub=[];if(ticker){clearInterval(ticker);ticker=null}document.body.classList.remove("tv")}
 function route(){
   clearAll();
+  checkKey();
   var v=view();
   if(v==="fahrer")startFahrer();else if(v==="toni")startToni();else if(v==="intern")startIntern();else startAnzeige();
 }
@@ -550,7 +572,7 @@ function toniAction(a,b){
   if(a==="back")return upd(id,{status:"wartet",rampe:null,tAuf:null,tBest:null,tDock:null,tLoad:null});
   if(a==="savecfg"){cfg.tol=numOrNull(v("cfg_tol"));if(cfg.tol==null)cfg.tol=3;cfg.url=v("cfg_url")||DEFAULT_URL;return sb.from("betrieb").update({tol:cfg.tol,url:cfg.url}).eq("id",1).then(chk).then(renderT)}
   if(a==="copyintern"){var el=document.getElementById("intern_link");try{navigator.clipboard.writeText(el.value)}catch(e){el.select()}return}
-  if(a==="logout"){sb.auth.signOut().then(function(){canEdit=false;route()});return}
+  if(a==="logout"){dropKey();location.hash="#fahrer";location.reload();return}
   if(a==="loadday"){
     var dv=v("pd");if(!dv||!db)return;
     sb.from("anmeldungen").select("*").eq("tag",dv).order("nr",{ascending:true}).then(chk).then(function(r){TS.plist=r.data.map(fromRow);TS.pday=dv;renderT()});return;
@@ -625,8 +647,7 @@ function renderA(){
 route();
 if(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_URL.indexOf("DEIN")<0&&CFG.SUPABASE_ANON_KEY){
   sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);db=true;
-  sb.auth.getSession().then(function(r){canEdit=!!(r.data&&r.data.session);route()});
-  sb.auth.onAuthStateChange(function(ev,sess){var c=!!sess;if(c!==canEdit&&view()!=="fahrer"){canEdit=c;route()}else if(c!==canEdit){canEdit=c}});
+  route();
 }else{
   $app.innerHTML='<div class="wrap"><div class="empty">Die Verbindung zur Datenbank ist noch nicht eingerichtet (config.js).</div></div>';
 }
