@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rampenleitsystem Baum</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+html{color-scheme:light}body{margin:0}
+/* Drei Ansichten in einer Seite: #fahrer (Handy am Tor), #toni (Dispo am Hallenrechner), #anzeige (großer Bildschirm). Grün wie Baum Gartenbau, Signalfarben nur für Status. */
+:root{
+  --bg:#f1f3ee; --surface:#ffffff; --fg:#1d2a22; --muted:#5d6b62; --line:#d3d9d0;
+  --accent:#2f6b3a; --accent-fg:#ffffff; --warn:#a85f00; --warn-bg:#fdf0d8; --ok:#2a6a35; --ok-bg:#dff0e1; --wait:#34527a; --wait-bg:#e6ebf3; --bad:#a3302b; --bad-bg:#fbe3e1;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"Barlow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141a16; --surface:#1d261f; --fg:#e8efe9; --muted:#9aa89e; --line:#33403a;
+  --accent:#6fbf7d; --accent-fg:#10200f; --warn:#f0b455; --warn-bg:#3a2d12; --ok:#7fd08c; --ok-bg:#1f3524; --wait:#9bb8e6; --wait-bg:#222d3f; --bad:#f08a84; --bad-bg:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16; --surface:#1d261f; --fg:#e8efe9; --muted:#9aa89e; --line:#33403a;
+  --accent:#6fbf7d; --accent-fg:#10200f; --warn:#f0b455; --warn-bg:#3a2d12; --ok:#7fd08c; --ok-bg:#1f3524; --wait:#9bb8e6; --wait-bg:#222d3f; --bad:#f08a84; --bad-bg:#3d1f1d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:400 1.05rem var(--body);padding:11px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem;min-width:0}
+.btn{font:700 1.15rem var(--display);letter-spacing:.06em;text-transform:uppercase;padding:13px 18px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:4px}
+.btn.sec{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.sm{font:600 .85rem var(--body);padding:7px 11px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:4px}
+.sm.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.sm.bad{color:var(--bad)}
+.pill{font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;padding:3px 9px;border-radius:99px;display:inline-block;white-space:nowrap}
+.p-wartet{background:var(--wait-bg);color:var(--wait)} .p-aufgerufen{background:var(--warn-bg);color:var(--warn)} .p-bestaetigt,.p-angedockt,.p-beladen{background:var(--ok-bg);color:var(--ok)} .p-fertig{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.p-bad{background:var(--bad-bg);color:var(--bad)} .p-ok{background:var(--ok-bg);color:var(--ok)} .p-warn{background:var(--warn-bg);color:var(--warn)}
+.plate{font:700 1.4rem var(--display);letter-spacing:.08em;border:2px solid var(--fg);border-radius:4px;padding:1px 9px;white-space:nowrap;display:inline-block}
+.msg{padding:12px 14px;border-radius:4px;font-weight:600}.msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.warn{background:var(--warn-bg);color:var(--warn)}.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
+
+/* Fahrer */
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:3px solid var(--accent);padding-bottom:8px}
+.brand h1{font-size:1.8rem;line-height:1}.brand small{display:block;font:600 .8rem var(--body);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.langs button{padding:16px 10px;background:var(--surface);border:2px solid var(--line);border-radius:6px;color:var(--fg);font:600 1.15rem var(--body)}
+.langs button .fl{display:block;font-size:1.8rem;line-height:1.2}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;font-size:1rem}.check input{width:24px;height:24px;margin-top:2px;flex:none}
+.rules{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
+.q{display:flex;flex-direction:column;gap:6px}.q b{font-weight:600}.q label{flex-direction:row;font-weight:400;gap:10px;align-items:flex-start;font-size:1rem}.q input{width:20px;height:20px;margin-top:3px;flex:none}
+#sig{width:100%;height:130px;background:#fff;border:1px dashed var(--muted);border-radius:4px;touch-action:none;display:block}
+.bignr{font:700 5rem/1 var(--display);text-align:center}
+.callbox{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.callbox .r{font:700 3.2rem/1 var(--display);text-transform:uppercase}
+.stars{display:flex;gap:6px;justify-content:center}.stars button{font-size:2.2rem;background:none;border:0;color:var(--muted);padding:0 4px}.stars button.on{color:#d49a00}
+.nav{display:flex;gap:10px}.nav .btn{flex:1}
+
+/* Toni */
+.tw{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-bottom:3px solid var(--accent);padding-bottom:8px}
+.bar h1{font-size:1.8rem;line-height:1}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 12px;text-align:center}.stat b{display:block;font:700 1.6rem/1 var(--display)}.stat span{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.ramps{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ramp{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ramp .n{font:700 1.4rem var(--display);text-transform:uppercase}.ramp.busy{border-color:var(--accent);border-width:2px}.ramp.late{border-color:var(--bad);border-width:2px}
+.ramp small{color:var(--muted);overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.row .h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row .nr{font:700 1.6rem var(--display);min-width:2ch}
+.row .meta{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.reason{background:var(--warn-bg);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cfg{display:flex;gap:12px;flex-wrap:wrap;align-items:end;font-size:.9rem}.cfg label{width:auto}.cfg input{width:90px;padding:6px 8px}.cfg .u{width:min(320px,100%)}
+.sigimg{max-width:220px;background:#fff;border:1px solid var(--line);border-radius:4px}
+.dim{opacity:.6}
+
+/* Anzeige */
+body.tv{padding:0;background:#0d1410;color:#eef4ee;overflow:hidden;height:100vh}
+.tvw{height:100vh;padding:1.2vw 1.6vw;display:flex;flex-direction:column;gap:1vw}
+.tvh{display:flex;justify-content:space-between;align-items:center;border-bottom:.35vw solid #6fbf7d;padding-bottom:.6vw}
+.tvh h1{font-size:3.2vw;line-height:1}.tvh .clk{font:700 3.6vw/1 var(--display)}
+.tvg{display:grid;grid-template-columns:repeat(3,1fr);gap:.9vw}
+.tvr{background:#1a241d;border:.2vw solid #33403a;border-radius:.6vw;padding:.7vw 1vw;min-height:9vw;display:flex;flex-direction:column;gap:.2vw;min-width:0}
+.tvr .n{font:700 2.2vw var(--display);text-transform:uppercase;color:#9aa89e}
+.tvr .k{font:700 2.6vw/1.1 var(--display);letter-spacing:.06em}
+.tvr .i{font-size:1.25vw;color:#cfd9d0}
+.tvr.s-aufgerufen{border-color:#f0b455;background:#3a2d12}.tvr.s-bestaetigt,.tvr.s-angedockt,.tvr.s-beladen{border-color:#6fbf7d;background:#1f3524}
+.tvr.late{border-color:#f08a84;background:#3d1f1d}
+.tvr.frei .k{color:#6c7a70;font-size:2vw}
+.tvb{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.2vw;flex:1;min-height:0}
+.tvq{display:flex;flex-direction:column;gap:.5vw;overflow:hidden}
+.tvq h2,.tvs h2{font-size:1.9vw;color:#9aa89e}
+.tvqr{display:grid;grid-template-columns:4vw 1fr 1.2fr auto;gap:1vw;align-items:center;background:#1a241d;border-radius:.5vw;padding:.45vw 1vw;font-size:1.5vw}
+.tvqr .nr{font:700 2.4vw var(--display)}.tvqr .kz{font:700 2vw var(--display);letter-spacing:.06em}
+.tvs{display:flex;flex-direction:column;gap:.8vw;overflow:hidden}
+.tvlog{display:flex;flex-direction:column;gap:.4vw;font-size:1.35vw}.tvlog div{background:#1a241d;border-radius:.4vw;padding:.4vw .8vw}
+.tvqr2{display:flex;gap:1vw;align-items:center;background:#fff;color:#111;border-radius:.6vw;padding:.8vw;font-size:1.3vw;font-weight:600}
+#qr img,#qr canvas{width:9vw!important;height:9vw!important}
+.tvclosed{position:absolute;inset:0;background:#0d1410ee;display:flex;align-items:center;justify-content:center;font:700 5vw var(--display);text-transform:uppercase;text-align:center;padding:4vw}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.55}}}
+</style>
+</head><body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+
+<script>
+(function(){
+"use strict";
+var RAMPEN=[1,2,3,4,5,6];
+var REGELN_VERSION="V1-2026-11";
+var DEFAULT_URL=((window.LKW_CONFIG||{}).APP_URL||location.origin)+"/#fahrer";
+var CALL_LIMIT=5*60*1000, HB_OPEN=150*1000;
+var $app=document.getElementById("app");
+function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
+function hm(t){return t?new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"–"}
+function mins(a,b){return Math.max(0,Math.round(((b||Date.now())-a)/60000))}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function dayStart(){var d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+
+/* ---------- Sprachen (Übersetzungen bitte von Muttersprachlern prüfen lassen) ---------- */
+var VEH_DE=["Sattelzug","Kühlkoffer","Planen-LKW","Transporter / Sprinter","Wechselbrücke","Sonstiges"];
+var CUST=["Aldi","Penny","Rewe","Edeka","Lidl","Landgard","STADT","SONST"];
+var L={
+de:{n:"Deutsch",fl:"🇩🇪",title:"Fahrer-Anmeldung",sub:"Verladung Baum Gartenbau",lang:"Sprache wählen",
+ f_name:"Name des Fahrers",f_trk:"Kennzeichen Zugmaschine",f_trl:"Kennzeichen Auflieger",f_tel:"Handynummer",f_firma:"Spedition / Firma",f_veh:"Fahrzeugtyp",f_kunde:"Kunde / Ziel",f_ref:"Tournummer (und Ort / Filiale)",f_soll:"Auftragstemperatur laut Frachtauftrag (°C)",f_ist:"Aktuelle Temperatur im Laderaum (°C)",f_nocool:"Dieser Auftrag braucht keine Kühlung",
+ veh:VEH_DE,stadt:"Stadt / Garten-Center",sonst:"Sonstige",
+ c_h:"Fahrzeug-Check vor dem Ansetzen",c_empty:"Die Ladefläche ist leer und besenrein. Nichts liegt mehr auf dem LKW.",c_cool:"Die Kühlung ist auf die Auftragstemperatur eingestellt und läuft bereits.",
+ next:"Weiter",back:"Zurück",r_h:"Sicherheitshinweise",
+ r:["Aufstellung am Straßenrand. Sie werden in der Reihenfolge Ihrer Anmeldung aufgerufen und einer Rampe zugewiesen. Erst ansetzen, wenn Sie aufgerufen wurden und Ihre Rampe auf dem Handy bestätigt haben.","Der LKW muss frei geräumt sein, bevor er an die Rampe gesetzt wird (Paletten, Gurte, Müll entfernen). Nur mit geschlossenen Portaltüren an die Rampe fahren. Der Auflieger muss waagerecht stehen. LKW mit ungeeigneten Aufliegern werden zuletzt verladen.","Kühlung vor dem Ansetzen aktivieren und während der Verladung laufen lassen. Nach der Verladung die Zieltemperatur einstellen. Die Temperaturen werden protokolliert.","Fahrer helfen aktiv beim Beladen mit und sichern die Ladung selbstständig.","Nach der Verladung an der Rampe nach rechts abfahren. Abfahrt vom Hof nur über die Ausfahrt Richtung Südring, bitte den Schildern folgen.","Auf dem Hof nur Schritttempo. Stapler und Fußgänger haben Vorfahrt. Beim Beladen Motor aus. Im Verladebereich Warnweste tragen, keine Kopfhörer, nie zwischen Fahrzeug und Rampe stehen.","Feste Pausen: 10:00 bis 10:15 Uhr und 13:00 bis 13:45 Uhr.","Schäden oder Probleme sofort melden. Notruf 112. Verbandskasten und Feuerlöscher sind an der Rampe."],
+ q_h:"Kurze Kontrolle",
+ q:[["Wann dürfen Sie an die Rampe ansetzen?","Sobald ich auf dem Hof bin","Erst nach Aufruf und meiner Bestätigung","Wenn die Rampe frei aussieht"],["Was muss vor dem Ansetzen erledigt sein?","Ladefläche leer und Kühlung auf Auftragstemperatur eingestellt","Nichts, das macht das Verladeteam","Nur die Papiere sind fertig"],["Wer hat auf dem Hof Vorfahrt?","Der LKW","Wer schneller ist","Stapler und Fußgänger. Ich fahre Schritttempo."]],
+ ok1:"Ich habe die Sicherheitshinweise gelesen.",ok2:"Ich habe die Anweisungen verstanden.",ok3:"Ich verpflichte mich, sie einzuhalten.",sig:"Unterschrift",clear:"Löschen",send:"Anmelden",
+ e_fill:"Bitte alle Pflichtfelder ausfüllen.",e_chk:"Bitte beide Punkte des Fahrzeug-Checks bestätigen. Ohne leere Ladefläche und eingestellte Kühlung dürfen Sie nicht ansetzen.",e_q:"Mindestens eine Antwort ist falsch. Bitte die Hinweise noch einmal lesen.",e_sig:"Bitte alle drei Bestätigungen setzen und unterschreiben.",
+ w_nr:"Ihre Nummer",w_pos:"Fahrzeuge vor Ihnen: {n}",w_hint:"Bitte nicht an die Rampe fahren, bevor Sie aufgerufen werden. Stellen Sie sich am Straßenrand auf, legen Sie ein Schild mit Ihrer Nummer gut lesbar in die Windschutzscheibe und lassen Sie diese Seite offen.",
+ s:{wartet:"Warten",aufgerufen:"Aufgerufen",bestaetigt:"Bestätigt",angedockt:"Angedockt",beladen:"Beladung läuft",fertig:"Fertig",abgebrochen:"Abgebrochen"},
+ call:"Bitte zu Rampe {n} fahren",conf:"Bestätigen: Ich fahre zu Rampe {n}",confd:"Bestätigt. Fahren Sie langsam zu Rampe {n} und setzen Sie erst dort an.",
+ done:"Fertig. Gute Fahrt!",fb_h:"Wie lief es heute?",fb_t:"Anmerkung (freiwillig)",fb_send:"Senden",fb_thx:"Danke für Ihr Feedback.",newreg:"Neue Anmeldung",
+ closed:"Die Verladung ist gerade nicht besetzt. Sie können sich trotzdem voranmelden.",fail:"Nicht gespeichert. Bitte noch einmal versuchen.",loading:"Verbindung wird aufgebaut…"},
+en:{n:"English",fl:"🇬🇧",title:"Driver check-in",sub:"Loading, Baum Gartenbau",lang:"Choose language",
+ f_name:"Driver name",f_trk:"Tractor plate",f_trl:"Trailer plate",f_tel:"Mobile number",f_firma:"Carrier / company",f_veh:"Vehicle type",f_kunde:"Customer / destination",f_ref:"Tour number (and place / store)",f_soll:"Order temperature per transport order (°C)",f_ist:"Current temperature in cargo space (°C)",f_nocool:"This order needs no cooling",
+ veh:["Semi-trailer","Reefer","Curtainsider","Van / Sprinter","Swap body","Other"],stadt:"City / garden centre",sonst:"Other",
+ c_h:"Vehicle check before docking",c_empty:"The cargo space is empty and swept clean. Nothing is left on the truck.",c_cool:"Cooling is already set to the order temperature and running.",
+ next:"Next",back:"Back",r_h:"Safety instructions",
+ r:["Queue at the roadside. You will be called in order of your registration and assigned to a ramp. Dock only after you have been called and have confirmed your ramp on your phone.","The truck must be cleared before it is backed up to the ramp (remove pallets, straps, rubbish). Only approach the ramp with closed rear doors. The trailer must be level. Trucks with unsuitable trailers will be loaded last.","Activate cooling before docking and keep it running during loading. Set the target temperature after loading. Temperatures are logged.","Drivers actively assist with loading and secure the load themselves.","After loading, turn right when leaving the ramp. Leave the yard only via the exit towards Südring and follow the signs.","Walking speed only in the yard. Forklifts and pedestrians have priority. Engine off while loading. Wear a high-visibility vest in the loading area, no headphones, never stand between vehicle and ramp.","Fixed breaks: 10:00 to 10:15 and 13:00 to 13:45.","Report damage or problems immediately. Emergency 112. First-aid kit and fire extinguisher are at the ramp."],
+ q_h:"Quick check",
+ q:[["When may you dock at the ramp?","As soon as I am in the yard","Only after I am called and have confirmed","When the ramp looks free"],["What must be done before docking?","Cargo space empty and cooling set to order temperature","Nothing, the loading team does it","Only the papers are ready"],["Who has priority in the yard?","The truck","Whoever is faster","Forklifts and pedestrians. I drive at walking speed."]],
+ ok1:"I have read the safety instructions.",ok2:"I have understood the instructions.",ok3:"I commit to following them.",sig:"Signature",clear:"Clear",send:"Check in",
+ e_fill:"Please fill in all required fields.",e_chk:"Please confirm both vehicle checks. You may not dock without an empty cargo space and cooling set.",e_q:"At least one answer is wrong. Please read the instructions again.",e_sig:"Please tick all three confirmations and sign.",
+ w_nr:"Your number",w_pos:"Vehicles ahead of you: {n}",w_hint:"Do not drive to the ramp until you are called. Queue at the roadside, place a sign with your number clearly visible in the windshield and keep this page open.",
+ s:{wartet:"Waiting",aufgerufen:"Called",bestaetigt:"Confirmed",angedockt:"Docked",beladen:"Loading",fertig:"Done",abgebrochen:"Cancelled"},
+ call:"Please go to ramp {n}",conf:"Confirm: I am going to ramp {n}",confd:"Confirmed. Drive slowly to ramp {n} and dock only there.",
+ done:"Done. Safe travels!",fb_h:"How was it today?",fb_t:"Comment (optional)",fb_send:"Send",fb_thx:"Thank you for your feedback.",newreg:"New check-in",
+ closed:"Loading is currently not staffed. You can still pre-register.",fail:"Not saved. Please try again.",loading:"Connecting…"},
+pl:{n:"Polski",fl:"🇵🇱",title:"Rejestracja kierowcy",sub:"Załadunek Baum Gartenbau",lang:"Wybierz język",
+ f_name:"Imię i nazwisko kierowcy",f_trk:"Numer rejestracyjny ciągnika",f_trl:"Numer rejestracyjny naczepy",f_tel:"Numer telefonu",f_firma:"Spedycja / firma",f_veh:"Typ pojazdu",f_kunde:"Klient / cel",f_ref:"Numer trasy (i miejscowość / sklep)",f_soll:"Temperatura zlecenia wg zlecenia transportowego (°C)",f_ist:"Aktualna temperatura w przestrzeni ładunkowej (°C)",f_nocool:"To zlecenie nie wymaga chłodzenia",
+ veh:["Ciągnik z naczepą","Chłodnia","Firanka","Bus / Sprinter","Wymienne nadwozie","Inne"],stadt:"Miasto / centrum ogrodnicze",sonst:"Inny",
+ c_h:"Kontrola pojazdu przed podjazdem",c_empty:"Przestrzeń ładunkowa jest pusta i czysta. Na ciężarówce nic nie zostało.",c_cool:"Chłodzenie jest ustawione na temperaturę zlecenia i już działa.",
+ next:"Dalej",back:"Wstecz",r_h:"Zasady bezpieczeństwa",
+ r:["Prosimy ustawić się wzdłuż krawędzi jezdni. Zostaną Państwo wezwani według kolejności rejestracji i przypisani do rampy. Podjeżdżać do rampy dopiero po wezwaniu i potwierdzeniu rampy w telefonie.","Ciężarówka musi być opróżniona przed podjazdem do rampy (usuń palety, pasy, śmieci). Podjeżdżać do rampy tylko z zamkniętymi drzwiami tylnymi. Naczepa musi być ustawiona poziomo. Ciężarówki z nieodpowiednimi naczepami będą ładowane na końcu.","Włączyć chłodzenie przed dokowaniem i utrzymać je w trakcie załadunku. Ustawić temperaturę docelową po załadunku. Temperatury są protokołowane.","Kierowcy aktywnie pomagają przy załadunku i samodzielnie zabezpieczają ładunek.","Po załadunku od rampy odjechać w prawo. Z placu wyjeżdżać tylko wyjazdem w kierunku Südring, zgodnie ze znakami.","Na placu tylko jazda stępa. Wózki widłowe i piesi mają pierwszeństwo. Podczas załadunku silnik wyłączony. W strefie załadunku noś kamizelkę odblaskową, bez słuchawek, nigdy nie stój między pojazdem a rampą.","Stałe przerwy: 10:00 do 10:15 i 13:00 do 13:45.","Szkody i problemy zgłaszaj natychmiast. Numer alarmowy 112. Apteczka i gaśnica są przy rampie."],
+ q_h:"Krótka kontrola",
+ q:[["Kiedy wolno podjechać do rampy?","Gdy tylko wjadę na plac","Dopiero po wezwaniu i moim potwierdzeniu","Gdy rampa wygląda na wolną"],["Co trzeba zrobić przed podjechaniem?","Pusta naczepa i chłodzenie ustawione na temperaturę zlecenia","Nic, robi to ekipa załadunku","Tylko dokumenty są gotowe"],["Kto ma pierwszeństwo na placu?","Ciężarówka","Kto szybszy","Wózki widłowe i piesi. Jadę stępa."]],
+ ok1:"Przeczytałem zasady bezpieczeństwa.",ok2:"Zrozumiałem polecenia.",ok3:"Zobowiązuję się ich przestrzegać.",sig:"Podpis",clear:"Wyczyść",send:"Zarejestruj",
+ e_fill:"Wypełnij wszystkie wymagane pola.",e_chk:"Potwierdź oba punkty kontroli pojazdu. Bez pustej naczepy i ustawionego chłodzenia nie wolno podjeżdżać.",e_q:"Co najmniej jedna odpowiedź jest błędna. Przeczytaj zasady jeszcze raz.",e_sig:"Zaznacz wszystkie trzy potwierdzenia i podpisz.",
+ w_nr:"Twój numer",w_pos:"Pojazdy przed Tobą: {n}",w_hint:"Nie podjeżdżaj do rampy, dopóki nie zostaniesz wezwany. Ustaw się przy krawędzi jezdni, połóż tabliczkę z numerem dobrze widoczną za przednią szybą i zostaw tę stronę otwartą.",
+ s:{wartet:"Oczekiwanie",aufgerufen:"Wezwany",bestaetigt:"Potwierdzone",angedockt:"Przy rampie",beladen:"Załadunek",fertig:"Gotowe",abgebrochen:"Anulowane"},
+ call:"Podjedź do rampy {n}",conf:"Potwierdzam: jadę do rampy {n}",confd:"Potwierdzone. Jedź wolno do rampy {n} i dopiero tam podjedź tyłem.",
+ done:"Gotowe. Szerokiej drogi!",fb_h:"Jak poszło dzisiaj?",fb_t:"Uwagi (dobrowolnie)",fb_send:"Wyślij",fb_thx:"Dziękujemy za opinię.",newreg:"Nowa rejestracja",
+ closed:"Załadunek jest teraz nieobsadzony. Możesz mimo to zarejestrować się wcześniej.",fail:"Nie zapisano. Spróbuj ponownie.",loading:"Łączenie…"},
+ro:{n:"Română",fl:"🇷🇴",title:"Înregistrare șofer",sub:"Încărcare Baum Gartenbau",lang:"Alegeți limba",
+ f_name:"Numele șoferului",f_trk:"Număr de înmatriculare cap tractor",f_trl:"Număr de înmatriculare remorcă",f_tel:"Număr de telefon",f_firma:"Firmă de transport",f_veh:"Tip vehicul",f_kunde:"Client / destinație",f_ref:"Numărul cursei (și localitate / magazin)",f_soll:"Temperatura comenzii conform ordinului de transport (°C)",f_ist:"Temperatura actuală în spațiul de încărcare (°C)",f_nocool:"Această comandă nu necesită răcire",
+ veh:["Cap tractor cu semiremorcă","Frigorific","Prelată","Furgonetă / Sprinter","Caroserie interschimbabilă","Altele"],stadt:"Oraș / centru de grădinărit",sonst:"Altul",
+ c_h:"Verificarea vehiculului înainte de rampă",c_empty:"Platforma este goală și măturată. Nu a rămas nimic pe camion.",c_cool:"Răcirea este reglată la temperatura comenzii și funcționează deja.",
+ next:"Înainte",back:"Înapoi",r_h:"Instrucțiuni de siguranță",
+ r:["Vă rugăm să vă aliniați pe marginea drumului. Veți fi chemați în ordinea înregistrării și vi se va aloca o rampă. Apropiați-vă de rampă abia după ce ați fost chemat și ați confirmat rampa pe telefon.","Camionul trebuie să fie golit înainte de a fi plasat la rampă (scoateți paleții, chingile, gunoiul). Apropiați-vă de rampă doar cu ușile din spate închise. Remorca trebuie să fie nivelată. Camioanele cu remorci necorespunzătoare vor fi încărcate ultimele.","Activați răcirea înainte de andocare și mențineți-o activă în timpul încărcării. Setați temperatura țintă după încărcare. Temperaturile se înregistrează.","Șoferii participă activ la încărcare și asigură singuri încărcătura.","După încărcare, ieșiți de la rampă la dreapta. Părăsiți curtea doar pe ieșirea spre Südring și urmați indicatoarele.","În curte doar viteză de pas. Stivuitoarele și pietonii au prioritate. La încărcare motorul oprit. În zona de încărcare purtați vestă reflectorizantă, fără căști, nu stați niciodată între vehicul și rampă.","Pauze fixe: 10:00 până la 10:15 și 13:00 până la 13:45.","Raportați imediat daunele sau problemele. Urgențe 112. Trusa de prim ajutor și stingătorul sunt la rampă."],
+ q_h:"Verificare scurtă",
+ q:[["Când aveți voie să intrați la rampă?","Imediat ce ajung în curte","Doar după ce sunt chemat și am confirmat","Când rampa pare liberă"],["Ce trebuie făcut înainte de rampă?","Platforma goală și răcirea reglată la temperatura comenzii","Nimic, echipa de încărcare se ocupă","Doar actele sunt gata"],["Cine are prioritate în curte?","Camionul","Cine este mai rapid","Stivuitoarele și pietonii. Merg cu viteză de pas."]],
+ ok1:"Am citit instrucțiunile de siguranță.",ok2:"Am înțeles instrucțiunile.",ok3:"Mă angajez să le respect.",sig:"Semnătură",clear:"Șterge",send:"Înregistrează",
+ e_fill:"Completați toate câmpurile obligatorii.",e_chk:"Confirmați ambele puncte din verificarea vehiculului. Fără platformă goală și răcire reglată nu aveți voie la rampă.",e_q:"Cel puțin un răspuns este greșit. Citiți din nou instrucțiunile.",e_sig:"Bifați toate cele trei confirmări și semnați.",
+ w_nr:"Numărul dumneavoastră",w_pos:"Vehicule înaintea dumneavoastră: {n}",w_hint:"Nu mergeți la rampă până nu sunteți chemat. Aliniați-vă pe marginea drumului, plasați vizibil pe parbriz un semn cu numărul dumneavoastră și păstrați această pagină deschisă.",
+ s:{wartet:"În așteptare",aufgerufen:"Chemat",bestaetigt:"Confirmat",angedockt:"La rampă",beladen:"Se încarcă",fertig:"Gata",abgebrochen:"Anulat"},
+ call:"Mergeți la rampa {n}",conf:"Confirm: merg la rampa {n}",confd:"Confirmat. Mergeți încet la rampa {n} și intrați la rampă abia acolo.",
+ done:"Gata. Drum bun!",fb_h:"Cum a fost astăzi?",fb_t:"Observații (opțional)",fb_send:"Trimite",fb_thx:"Vă mulțumim pentru feedback.",newreg:"Înregistrare nouă",
+ closed:"Încărcarea nu este ocupată acum. Vă puteți totuși preînregistra.",fail:"Nu s-a salvat. Încercați din nou.",loading:"Se conectează…"},
+uk:{n:"Українська",fl:"🇺🇦",title:"Реєстрація водія",sub:"Завантаження Baum Gartenbau",lang:"Оберіть мову",
+ f_name:"Ім’я водія",f_trk:"Номер тягача",f_trl:"Номер напівпричепа",f_tel:"Номер телефону",f_firma:"Перевізник / фірма",f_veh:"Тип транспорту",f_kunde:"Клієнт / пункт призначення",f_ref:"Номер маршруту (і місто / магазин)",f_soll:"Температура замовлення за транспортним завданням (°C)",f_ist:"Поточна температура у вантажному відсіку (°C)",f_nocool:"Це замовлення не потребує охолодження",
+ veh:["Тягач з напівпричепом","Рефрижератор","Тентований","Бус / Sprinter","Змінний кузов","Інше"],stadt:"Місто / садовий центр",sonst:"Інше",
+ c_h:"Перевірка транспорту перед під’їздом",c_empty:"Вантажний відсік порожній і чистий. У вантажівці нічого не залишилось.",c_cool:"Охолодження встановлено на температуру замовлення і вже працює.",
+ next:"Далі",back:"Назад",r_h:"Правила безпеки",
+ r:["Будь ласка, вишикуйтесь уздовж узбіччя дороги. Вас викликатимуть за чергою реєстрації та призначатимуть на рампу. Під’їжджайте до рампи лише після виклику та підтвердження рампи на телефоні.","Вантажівка повинна бути звільнена перед подачею до рампи (приберіть палети, ремені, сміття). Під’їжджайте до рампи тільки із закритими задніми дверима. Причіп повинен стояти рівно. Вантажівки з непридатними причепами завантажуються останніми.","Активуйте охолодження до стикування і підтримуйте його під час завантаження. Після завантаження встановіть кінцеву температуру. Температури фіксуються.","Водії активно допомагають при завантаженні та самостійно кріплять вантаж.","Після завантаження від рампи виїжджайте праворуч. З території виїжджайте лише через виїзд у напрямку Südring і дотримуйтесь знаків.","На території — лише крокова швидкість. Навантажувачі та пішоходи мають перевагу. Під час завантаження двигун вимкнений. У зоні завантаження — світловідбивний жилет, без навушників, ніколи не стійте між автомобілем і рампою.","Постійні перерви: 10:00–10:15 і 13:00–13:45.","Про пошкодження та проблеми повідомляйте одразу. Екстрений номер 112. Аптечка і вогнегасник біля рампи."],
+ q_h:"Коротка перевірка",
+ q:[["Коли можна під’їжджати до рампи?","Щойно заїду на територію","Лише після виклику і мого підтвердження","Коли рампа здається вільною"],["Що потрібно зробити перед під’їздом?","Порожній кузов і охолодження на температуру замовлення","Нічого, це робить команда завантаження","Лише документи готові"],["Хто має перевагу на території?","Вантажівка","Хто швидший","Навантажувачі та пішоходи. Я їду кроком."]],
+ ok1:"Я прочитав(ла) правила безпеки.",ok2:"Я зрозумів(ла) інструкції.",ok3:"Я зобов’язуюсь їх дотримуватись.",sig:"Підпис",clear:"Стерти",send:"Зареєструватись",
+ e_fill:"Заповніть усі обов’язкові поля.",e_chk:"Підтвердьте обидва пункти перевірки. Без порожнього кузова і встановленого охолодження під’їжджати заборонено.",e_q:"Принаймні одна відповідь неправильна. Прочитайте правила ще раз.",e_sig:"Поставте всі три позначки та підпишіться.",
+ w_nr:"Ваш номер",w_pos:"Транспорт перед вами: {n}",w_hint:"Не їдьте до рампи, поки вас не викликали. Вишикуйтесь уздовж узбіччя, розмістіть на лобовому склі табличку з вашим номером і тримайте цю сторінку відкритою.",
+ s:{wartet:"Очікування",aufgerufen:"Викликано",bestaetigt:"Підтверджено",angedockt:"На рампі",beladen:"Завантаження",fertig:"Готово",abgebrochen:"Скасовано"},
+ call:"Їдьте до рампи {n}",conf:"Підтверджую: їду до рампи {n}",confd:"Підтверджено. Їдьте повільно до рампи {n} і під’їжджайте лише там.",
+ done:"Готово. Щасливої дороги!",fb_h:"Як усе пройшло сьогодні?",fb_t:"Коментар (за бажанням)",fb_send:"Надіслати",fb_thx:"Дякуємо за відгук.",newreg:"Нова реєстрація",
+ closed:"Завантаження зараз не обслуговується. Ви все одно можете зареєструватись заздалегідь.",fail:"Не збережено. Спробуйте ще раз.",loading:"Підключення…"},
+az:{n:"Azərbaycan dili",fl:"🇦🇿",title:"Sürücü qeydiyyatı",sub:"Yükləmə Baum Gartenbau",lang:"Dili seçin",
+ f_name:"Sürücünün adı",f_trk:"Dartıcı nömrəsi",f_trl:"Yarımqoşqu nömrəsi",f_tel:"Telefon nömrəsi",f_firma:"Daşıyıcı / şirkət",f_veh:"Nəqliyyat vasitəsinin növü",f_kunde:"Müştəri / təyinat",f_ref:"Marşrut nömrəsi (və yer / mağaza)",f_soll:"Daşıma tapşırığına görə sifariş temperaturu (°C)",f_ist:"Yük bölməsində cari temperatur (°C)",f_nocool:"Bu sifariş soyutma tələb etmir",
+ veh:["Yarımqoşqulu tir","Refrijerator","Brezentli","Mikroavtobus / Sprinter","Dəyişən kuzov","Digər"],stadt:"Şəhər / bağ mərkəzi",sonst:"Digər",
+ c_h:"Rampaya yaxınlaşmazdan əvvəl yoxlama",c_empty:"Yük sahəsi boş və təmizdir. Maşında heç nə qalmayıb.",c_cool:"Soyutma sifariş temperaturuna qurulub və artıq işləyir.",
+ next:"Davam",back:"Geri",r_h:"Təhlükəsizlik qaydaları",
+ r:["Xahiş edirik, yolun kənarında sıraya düzülün. Qeydiyyat sırasına əsasən çağırılacaq və bir rampaya yönləndiriləcəksiniz. Yalnız çağırıldıqdan və telefonda rampanı təsdiqlədikdən sonra rampaya yaxınlaşın.","Yük maşını rampaya yaxınlaşmadan əvvəl boşaldılmalıdır (paletləri, kəmərləri, zibili çıxarın). Rampaya yalnız qapalı arxa qapılarla yaxınlaşın. Qoşqu düz vəziyyətdə olmalıdır. Uyğun olmayan qoşquları olan yük maşınları ən sonda yüklənir.","Soyutmanı yanaşmadan əvvəl aktivləşdirin və yükləmə zamanı işlədin. Yükləmədən sonra hədəf temperaturu təyin edin. Temperaturlar qeydə alınır.","Sürücülər yükləmədə fəal iştirak edir və yükü müstəqil şəkildə sabitləyirlər.","Yükləmədən sonra rampadan sağa çıxın. Həyətdən yalnız Südring istiqamətindəki çıxışdan çıxın və nişanlara əməl edin.","Həyətdə yalnız addım sürəti. Yükləyicilər və piyadalar üstünlüyə malikdir. Yükləmə zamanı mühərrik söndürülür. Yükləmə zonasında əks etdirici jilet geyinin, qulaqlıqsız, heç vaxt nəqliyyat vasitəsi ilə rampa arasında dayanmayın.","Sabit fasilələr: 10:00–10:15 və 13:00–13:45.","Zərər və problemləri dərhal bildirin. Təcili çağırış 112. İlk yardım qutusu və odsöndürən rampanın yanındadır."],
+ q_h:"Qısa yoxlama",
+ q:[["Rampaya nə vaxt yaxınlaşa bilərsiniz?","Həyətə girən kimi","Yalnız çağırıldıqdan və təsdiqlədikdən sonra","Rampa boş görünəndə"],["Rampaya yaxınlaşmazdan əvvəl nə edilməlidir?","Yük sahəsi boş və soyutma sifariş temperaturuna qurulub","Heç nə, bunu yükləmə komandası edir","Yalnız sənədlər hazırdır"],["Həyətdə kimin üstünlüyü var?","Yük maşını","Daha sürətli olan","Yükləyicilər və piyadalar. Mən addım sürəti ilə gedirəm."]],
+ ok1:"Təhlükəsizlik qaydalarını oxudum.",ok2:"Göstərişləri başa düşdüm.",ok3:"Onlara əməl etməyi öhdəmə götürürəm.",sig:"İmza",clear:"Sil",send:"Qeydiyyatdan keç",
+ e_fill:"Bütün məcburi sahələri doldurun.",e_chk:"Yoxlamanın hər iki bəndini təsdiqləyin. Boş yük sahəsi və qurulmuş soyutma olmadan rampaya yaxınlaşmaq olmaz.",e_q:"Ən azı bir cavab səhvdir. Qaydaları yenidən oxuyun.",e_sig:"Hər üç təsdiqi işarələyin və imzalayın.",
+ w_nr:"Sizin nömrəniz",w_pos:"Qarşınızdakı nəqliyyat: {n}",w_hint:"Çağırılana qədər rampaya getməyin. Yolun kənarında sıraya düzülün, nömrənizi əks etdirən lövhəni ön şüşəyə görünən yerdə yerləşdirin və bu səhifəni açıq saxlayın.",
+ s:{wartet:"Gözləyir",aufgerufen:"Çağırıldı",bestaetigt:"Təsdiqləndi",angedockt:"Rampada",beladen:"Yüklənir",fertig:"Hazırdır",abgebrochen:"Ləğv edildi"},
+ call:"{n} nömrəli rampaya gedin",conf:"Təsdiqləyirəm: {n} nömrəli rampaya gedirəm",confd:"Təsdiqləndi. {n} nömrəli rampaya yavaş gedin və yalnız orada yaxınlaşın.",
+ done:"Hazırdır. Yolunuz açıq olsun!",fb_h:"Bu gün necə keçdi?",fb_t:"Qeyd (könüllü)",fb_send:"Göndər",fb_thx:"Rəyiniz üçün təşəkkür edirik.",newreg:"Yeni qeydiyyat",
+ closed:"Yükləmə hazırda işləmir. Yenə də əvvəlcədən qeydiyyatdan keçə bilərsiniz.",fail:"Saxlanmadı. Yenidən cəhd edin.",loading:"Qoşulur…"},
+tr:{"n":"Türkçe","fl":"🇹🇷","title":"Sürücü kaydı","sub":"Yükleme Baum Gartenbau","lang":"Dil seçin","f_name":"Sürücünün adı","f_trk":"Çekici plakası","f_trl":"Dorse plakası","f_tel":"Cep telefonu numarası","f_firma":"Nakliye şirketi","f_veh":"Araç tipi","f_kunde":"Müşteri / varış yeri","f_ref":"Tur numarası (ve yer / mağaza)","f_soll":"Nakliye emrine göre sipariş sıcaklığı (°C)","f_ist":"Yük bölmesindeki güncel sıcaklık (°C)","f_nocool":"Bu sipariş soğutma gerektirmiyor","veh":["Tır (çekici + dorse)","Frigorifik","Tenteli","Van / Sprinter","Değiştirilebilir kasa","Diğer"],"stadt":"Şehir / bahçe merkezi","sonst":"Diğer","c_h":"Rampaya yanaşmadan önce araç kontrolü","c_empty":"Yük alanı boş ve süpürülmüş. Kamyonda hiçbir şey kalmadı.","c_cool":"Soğutma sipariş sıcaklığına ayarlı ve zaten çalışıyor.","next":"İleri","back":"Geri","r_h":"Güvenlik talimatları","r":["Lütfen yol kenarında sıraya giriniz. Kayıt sırasına göre çağrılacak ve bir rampaya yönlendirileceksiniz. Yalnızca çağrıldıktan ve telefonda rampanızı onayladıktan sonra yanaşın.","Kamyon, rampaya yanaşmadan önce boşaltılmış olmalıdır (palet, kayış, çöp çıkarılmalı). Rampaya yalnızca kapalı arka kapılarla yaklaşınız. Dorse düz durmalıdır. Uygunsuz dorseli kamyonlar en son yüklenir.","Yanaşmadan önce soğutmayı çalıştırın ve yükleme boyunca açık bırakın. Yükleme sonrasında hedef sıcaklığı ayarlayın. Sıcaklıklar kaydedilir.","Sürücüler yüklemeye aktif olarak yardım eder ve yükü kendileri sabitler.","Yüklemeden sonra rampadan sağa çıkın. Sahadan yalnızca Südring yönündeki çıkıştan ayrılın ve levhaları takip edin.","Sahada yalnızca adım hızıyla gidin. Forklift ve yayalar önceliklidir. Yükleme sırasında motor kapalı. Yükleme alanında reflektörlü yelek giyin, kulaklık takmayın, asla araç ile rampa arasında durmayın.","Sabit molalar: 10:00–10:15 ve 13:00–13:45.","Hasar veya sorunları hemen bildirin. Acil durum 112. İlk yardım çantası ve yangın söndürücü rampadadır."],"q_h":"Kısa kontrol","q":[["Rampaya ne zaman yanaşabilirsiniz?","Sahaya girer girmez","Yalnızca çağrıldıktan ve onayladıktan sonra","Rampa boş görününce"],["Yanaşmadan önce ne yapılmış olmalıdır?","Yük alanı boş ve soğutma sipariş sıcaklığına ayarlı","Hiçbir şey, yükleme ekibi yapar","Yalnızca evraklar hazır"],["Sahada kimin önceliği var?","Kamyonun","Hangisi daha hızlıysa","Forklift ve yayaların. Ben adım hızıyla giderim."]],"ok1":"Güvenlik talimatlarını okudum.","ok2":"Talimatları anladım.","ok3":"Bunlara uymayı taahhüt ediyorum.","sig":"İmza","clear":"Sil","send":"Kayıt ol","e_fill":"Lütfen tüm zorunlu alanları doldurun.","e_chk":"Lütfen araç kontrolünün her iki maddesini onaylayın. Boş yük alanı ve ayarlı soğutma olmadan yanaşamazsınız.","e_q":"En az bir cevap yanlış. Lütfen talimatları tekrar okuyun.","e_sig":"Lütfen üç onayı da işaretleyin ve imzalayın.","w_nr":"Numaranız","w_pos":"Önünüzdeki araçlar: {n}","w_hint":"Çağrılana kadar rampaya gitmeyin. Yol kenarında sıraya girin, numaranızı içeren bir tabelayı ön cama görünür şekilde koyun ve bu sayfayı açık tutun.","s":{"wartet":"Bekliyor","aufgerufen":"Çağrıldı","bestaetigt":"Onaylandı","angedockt":"Rampada","beladen":"Yükleniyor","fertig":"Tamam","abgebrochen":"İptal"},"call":"Lütfen {n} numaralı rampaya gidin","conf":"Onaylıyorum: {n} numaralı rampaya gidiyorum","confd":"Onaylandı. {n} numaralı rampaya yavaşça gidin ve yalnızca orada yanaşın.","done":"Tamamlandı. İyi yolculuklar!","fb_h":"Bugün nasıldı?","fb_t":"Not (isteğe bağlı)","fb_send":"Gönder","fb_thx":"Geri bildiriminiz için teşekkürler.","newreg":"Yeni kayıt","closed":"Yükleme şu anda görevli bulundurmuyor. Yine de ön kayıt yaptırabilirsiniz.","fail":"Kaydedilmedi. Lütfen tekrar deneyin.","loading":"Bağlanıyor…"}
+};
+var LEAVE={de:"Ich verlasse jetzt den Hof",en:"I am leaving the yard now",pl:"Opuszczam teraz plac",ro:"Părăsesc acum curtea",uk:"Я залишаю територію",az:"Həyəti tərk edirəm",tr:"Sahadan çıkıyorum"};
+var QCORRECT=[1,0,2];
+var ORDER=["de","en","pl","ro","uk","az","tr"];
+
+/* ---------- Zugriff auf Supabase ---------- */
+var CFG=window.LKW_CONFIG||{};
+var sb=null,canEdit=false,db=false;
+var rows=[],cfg={open:false,url:DEFAULT_URL,tol:3,key:"",badkey:false};
+var unsub=[],refreshNow=null;
+function ms(x){return x?new Date(x).getTime():null}
+function iso(n){return n==null?null:new Date(n).toISOString()}
+function num(x){return x==null?null:Number(x)}
+function fromRow(r){return {id:r.id,nr:r.nr,name:r.name,trk:r.trk,trl:r.trl,tel:r.tel,firma:r.firma,veh:r.veh,kunde:r.kunde,ref:r.ref,
+  keineKuehlung:r.keine_kuehlung,sollT:num(r.soll_t),istT:num(r.ist_t),cEmpty:r.c_empty,cCool:r.c_cool,lang:r.lang,regelnVersion:r.regeln_version,sig:r.sig,
+  status:r.status,rampe:r.rampe,ts:ms(r.ts),tAuf:ms(r.t_auf),tBest:ms(r.t_best),tDock:ms(r.t_dock),tLoad:ms(r.t_load),tFertig:ms(r.t_fertig),tAb:ms(r.t_ab),
+  istTEnde:num(r.ist_t_ende),skipReason:r.skip_reason,fb:r.fb,fbText:r.fb_text}}
+var MAP={status:"status",rampe:"rampe",skipReason:"skip_reason",istTEnde:"ist_t_ende",tAuf:["t_auf"],tBest:["t_best"],tDock:["t_dock"],tLoad:["t_load"],tFertig:["t_fertig"],tAb:["t_ab"]};
+function toRow(o){var r={};for(var k in o){var m=MAP[k];if(!m)continue;if(Array.isArray(m))r[m[0]]=iso(o[k]);else r[m]=o[k]}return r}
+function dayKey(){return new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"})}
+function pollEvery(fn,every){
+  var busy=false;
+  function run(){if(busy)return;busy=true;Promise.resolve().then(fn).catch(function(){}).then(function(){busy=false})}
+  run();var t=setInterval(run,every);
+  var stop=function(){clearInterval(t)};stop.now=run;return stop;
+}
+function chk(r){if(r&&r.error)throw r.error;return r}
+function rpc(name,args){return sb.rpc(name,args).then(function(r){if(r.error)throw r.error;return r.data})}
+function hashParts(){return (location.hash||"").replace("#","").split("/")}
+function internKey(){return hashParts()[1]||""}
+function today(cb){
+  var stop=pollEvery(function(){
+    var p;
+    if(!canEdit&&view()==="intern"){
+      p=rpc("lkw_board",{p_key:internKey()}).then(function(d){
+        if(!d){rows=[];cfg.badkey=true;cfg.open=false;return}
+        cfg.badkey=false;cfg.open=!!d.open;rows=(d.rows||[]).map(fromRow);
+      });
+    }else{
+      p=sb.from("anmeldungen").select("*").eq("tag",dayKey()).order("nr",{ascending:true}).then(chk).then(function(r){rows=r.data.map(fromRow)});
+    }
+    return p.then(cb);
+  },view()==="toni"?4000:5000);
+  refreshNow=stop.now;
+  return stop;
+}
+function watchCfg(cb){
+  return pollEvery(function(){
+    var p;
+    if(canEdit){
+      p=sb.from("betrieb").select("*").eq("id",1).maybeSingle().then(chk).then(function(r){
+        var d=r.data;if(!d)return;
+        cfg.open=Date.now()-(ms(d.hb)||0)<HB_OPEN;cfg.tol=d.tol==null?3:Number(d.tol);cfg.key=d.board_key||"";if(d.url)cfg.url=d.url;
+      });
+    }else if(view()==="intern"){return}
+    else{p=rpc("lkw_open").then(function(o){cfg.open=!!o})}
+    return p.then(cb);
+  },8000);
+}
+function isOpen(){return !!cfg.open}
+function upd(id,data){return sb.from("anmeldungen").update(toRow(data)).eq("id",id).then(chk).then(function(){if(refreshNow)refreshNow()})}
+function renderLogin(){
+  document.body.classList.remove("tv");
+  $app.innerHTML='<div class="wrap"><div class="brand"><div><small>Baum Gartenbau · Verladung</small><h1>Anmeldung Büro</h1></div></div><form class="card" id="lf"><label>E-Mail<input id="lf_m" type="email" autocomplete="username" required></label><label>Passwort<input id="lf_p" type="password" autocomplete="current-password" required></label><div id="lf_e" class="msg bad" hidden></div><button class="btn" type="submit">Anmelden</button></form></div>';
+  document.getElementById("lf").addEventListener("submit",function(e){
+    e.preventDefault();
+    sb.auth.signInWithPassword({email:v("lf_m"),password:document.getElementById("lf_p").value}).then(function(r){
+      if(r.error){var m=document.getElementById("lf_e");m.hidden=false;m.textContent="Anmeldung fehlgeschlagen. Bitte E-Mail und Passwort prüfen.";return}
+      canEdit=true;route();
+    });
+  });
+}
+
+/* ---------- Temperaturlogik ---------- */
+function tstate(d){
+  if(d.keineKuehlung)return {k:"ok",t:"keine Kühlung"};
+  if(d.sollT==null||d.istT==null)return {k:"warn",t:"Temperatur fehlt"};
+  var dev=d.istT-d.sollT;
+  if(Math.abs(dev)<=cfg.tol)return {k:"ok",t:"Soll "+d.sollT+" / Ist "+d.istT+" °C"};
+  return {k:"bad",t:"Soll "+d.sollT+" / Ist "+d.istT+" °C ("+(dev>0?"+":"")+dev+")"};
+}
+function active(d){return d.status==="aufgerufen"||d.status==="bestaetigt"||d.status==="angedockt"||d.status==="beladen"}
+
+/* ---------- Routing ---------- */
+function view(){var h=hashParts()[0];return h==="toni"||h==="anzeige"||h==="intern"?h:"fahrer"}
+var ticker=null;
+function clearAll(){unsub.forEach(function(u){try{u()}catch(e){}});unsub=[];if(ticker){clearInterval(ticker);ticker=null}document.body.classList.remove("tv")}
+function route(){
+  clearAll();
+  var v=view();
+  if(v==="fahrer")startFahrer();else if(v==="toni")startToni();else if(v==="intern")startIntern();else startAnzeige();
+}
+window.addEventListener("hashchange",route);
+
+/* ====================== FAHRER ====================== */
+var F={step:"lang",lang:store("lang")||null,data:{},myId:store("myid"),myTok:store("mytok"),quizOk:false,fb:0,sigDirty:false};
+function T(){return L[F.lang||"de"]}
+function startFahrer(){
+  if(!db){$app.innerHTML='<div class="wrap"><div class="empty">'+esc(L.de.loading)+'</div></div>';return}
+  unsub.push(watchCfg(softF));
+  if(F.myId&&F.myTok){F.step="wait";unsub.push(pollEvery(fetchMe,4000))}
+  else if(!F.lang)F.step="lang";else if(F.step==="wait"||F.step==="lang")F.step=F.lang?"data":"lang";
+  renderF();
+}
+function fetchMe(){
+  return rpc("lkw_me",{p_id:F.myId,p_token:F.myTok}).then(function(d){
+    if(!d){F.me=null;F.myId=null;F.myTok=null;store("myid",null);store("mytok",null);F.step="lang";renderF();return}
+    var sg=JSON.stringify(d);if(sg===F.lastSig)return;F.lastSig=sg;
+    F.me=fromRow(d);F.ahead=d.ahead||0;renderF();onMeChange();
+  });
+}
+function softF(){if(F.step==="lang")renderF()}
+var lastStatus=null;
+function onMeChange(){
+  if(!F.me)return;
+  if(F.me.status==="aufgerufen"&&lastStatus!=="aufgerufen"){
+    try{navigator.vibrate&&navigator.vibrate([400,200,400,200,600])}catch(e){}
+    try{var a=new (window.AudioContext||window.webkitAudioContext)();var o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(function(){o.stop()},500)}catch(e){}
+    try{document.title="➜ Rampe "+F.me.rampe}catch(e){}
+  }
+  if(F.me.status!=="aufgerufen"){try{document.title="Rampenleitsystem Baum"}catch(e){}}
+  lastStatus=F.me.status;
+}
+function head(){var t=T();return '<div class="brand"><div><small>'+esc(t.sub)+'</small><h1>'+esc(t.title)+'</h1></div>'+(F.lang&&F.step!=="lang"&&F.step!=="wait"?'<button class="sm" data-a="lang">'+esc(L[F.lang].fl)+' '+esc(L[F.lang].n)+'</button>':'')+'</div>'}
+function renderF(){
+  var t=T(),h='<div class="wrap">'+head();
+  if(!isOpen()&&F.step!=="wait")h+='<div class="msg warn">'+esc(t.closed)+'</div>';
+  if(F.err)h+='<div class="msg bad" role="alert">'+esc(F.err)+'</div>';
+  if(F.step==="lang"){
+    h+='<div class="card"><h2>'+esc(L.de.lang)+' / '+esc(L.en.lang)+'</h2><div class="langs">'+ORDER.map(function(k){return '<button data-a="setlang" data-k="'+k+'"><span class="fl">'+L[k].fl+'</span>'+esc(L[k].n)+'</button>'}).join("")+'</div></div>';
+  }else if(F.step==="data"){
+    var d=F.data;
+    h+='<div class="card"><h2>1 / 3</h2>'
+     +'<label>'+esc(t.f_name)+'<input id="d_name" autocomplete="name" value="'+esc(d.name)+'"></label>'
+     +'<div class="grid2"><label>'+esc(t.f_trk)+'<input id="d_trk" autocapitalize="characters" value="'+esc(d.trk)+'"></label><label>'+esc(t.f_trl)+'<input id="d_trl" autocapitalize="characters" value="'+esc(d.trl)+'"></label></div>'
+     +'<label>'+esc(t.f_tel)+'<input id="d_tel" type="tel" inputmode="tel" value="'+esc(d.tel)+'"></label>'
+     +'<label>'+esc(t.f_firma)+'<input id="d_firma" value="'+esc(d.firma)+'"></label>'
+     +'<label>'+esc(t.f_veh)+'<select id="d_veh">'+VEH_DE.map(function(v,i){return '<option value="'+i+'"'+(String(d.veh)===String(i)?" selected":"")+'>'+esc(t.veh[i])+'</option>'}).join("")+'</select></label>'
+     +'<label>'+esc(t.f_kunde)+'<select id="d_kunde">'+CUST.map(function(c,i){var lab=c==="STADT"?t.stadt:c==="SONST"?t.sonst:c;return '<option value="'+esc(c)+'"'+(d.kunde===c?" selected":"")+'>'+esc(lab)+'</option>'}).join("")+'</select></label>'
+     +'<label>'+esc(t.f_ref)+'<input id="d_ref" value="'+esc(d.ref)+'"></label>'
+     +'<h3>'+esc(t.c_h)+'</h3>'
+     +'<label class="check"><input type="checkbox" id="d_nocool"'+(d.keineKuehlung?" checked":"")+'>'+esc(t.f_nocool)+'</label>'
+     +'<div class="grid2"><label>'+esc(t.f_soll)+'<input id="d_soll" type="number" step="0.5" inputmode="decimal" value="'+esc(d.sollT)+'"></label><label>'+esc(t.f_ist)+'<input id="d_ist" type="number" step="0.5" inputmode="decimal" value="'+esc(d.istT)+'"></label></div>'
+     +'<label class="check"><input type="checkbox" id="d_empty"'+(d.cEmpty?" checked":"")+'>'+esc(t.c_empty)+'</label>'
+     +'<label class="check"><input type="checkbox" id="d_cool"'+(d.cCool?" checked":"")+'>'+esc(t.c_cool)+'</label>'
+     +'<div class="nav"><button class="btn" data-a="to_rules">'+esc(t.next)+'</button></div></div>';
+  }else if(F.step==="rules"){
+    h+='<div class="card"><h2>2 / 3 · '+esc(t.r_h)+'</h2><ol class="rules">'+t.r.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ol>'
+     +'<h3>'+esc(t.q_h)+'</h3>'
+     +t.q.map(function(q,i){return '<div class="q"><b>'+esc(q[0])+'</b>'+[1,2,3].map(function(j){return '<label><input type="radio" name="q'+i+'" value="'+(j-1)+'">'+esc(q[j])+'</label>'}).join("")+'</div>'}).join("")
+     +'<div class="nav"><button class="btn sec" data-a="to_data">'+esc(t.back)+'</button><button class="btn" data-a="to_sign">'+esc(t.next)+'</button></div></div>';
+  }else if(F.step==="sign"){
+    h+='<div class="card"><h2>3 / 3</h2>'
+     +'<label class="check"><input type="checkbox" id="ok1">'+esc(t.ok1)+'</label><label class="check"><input type="checkbox" id="ok2">'+esc(t.ok2)+'</label><label class="check"><input type="checkbox" id="ok3">'+esc(t.ok3)+'</label>'
+     +'<div><strong>'+esc(t.sig)+'</strong> <button class="sm" data-a="clearsig">'+esc(t.clear)+'</button><canvas id="sig" width="640" height="260"></canvas></div>'
+     +'<div class="nav"><button class="btn sec" data-a="to_rules">'+esc(t.back)+'</button><button class="btn" id="sendbtn" data-a="send">'+esc(t.send)+'</button></div></div>';
+  }else if(F.step==="wait"){
+    h+=renderWait(t);
+  }
+  h+='</div>';
+  var keep=document.activeElement&&document.activeElement.id;
+  $app.innerHTML=h;
+  if(F.step==="sign")initSig();
+}
+function renderWait(t){
+  var me=F.me;if(!me)return '<div class="empty">'+esc(t.loading)+'</div>';
+  var h='<div class="card"><div style="text-align:center"><div>'+esc(t.w_nr)+'</div><div class="bignr">'+esc(me.nr)+'</div><span class="plate">'+esc(me.trk)+'</span> <span class="pill p-'+esc(me.status)+'">'+esc(t.s[me.status]||me.status)+'</span>'
+   +'<div class="meta" style="margin-top:8px;color:var(--muted)">'+esc(new Date(me.ts).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}))+' · '+esc(me.name)+'<br>✔ '+esc(t.ok1)+' ✔ '+esc(t.ok2)+' ✔ '+esc(t.ok3)+' ('+esc(me.regelnVersion)+')</div></div>';
+  if(me.status==="wartet"){
+    var ahead=F.ahead||0;
+    h+='<div class="msg warn">'+esc(t.w_pos.replace("{n}",ahead))+'<br><span style="font-weight:400">'+esc(t.w_hint)+'</span></div>';
+  }else if(me.status==="aufgerufen"){
+    h+='<div class="callbox pulse"><div>'+esc(t.call.replace("{n}",""))+'</div><div class="r">'+esc(me.rampe)+'</div><button class="btn" data-a="confirm">'+esc(t.conf.replace("{n}",me.rampe))+'</button></div>';
+  }else if(me.status==="bestaetigt"||me.status==="angedockt"||me.status==="beladen"){
+    h+='<div class="msg ok">'+esc(t.confd.replace("{n}",me.rampe))+'</div>';
+  }else if(me.status==="fertig"){
+    h+='<div class="msg ok">'+esc(t.done)+'</div>';
+    if(!me.fb){h+='<h3 style="text-align:center">'+esc(t.fb_h)+'</h3><div class="stars">'+[1,2,3,4,5].map(function(n){return '<button data-a="star" data-n="'+n+'" class="'+(F.fb>=n?"on":"")+'" aria-label="'+n+'">★</button>'}).join("")+'</div><label>'+esc(t.fb_t)+'<textarea id="fbt" rows="2"></textarea></label><button class="btn" data-a="fbsend"'+(F.fb?"":" disabled")+'>'+esc(t.fb_send)+'</button>'}
+    else h+='<div class="msg ok">'+esc(t.fb_thx)+'</div>';
+    h+=me.tAb?'<div class="msg ok">'+esc(t.done)+'</div>':'<button class="btn" data-a="leave">'+esc(LEAVE[F.lang||"de"])+'</button>';
+  }
+  if(me.status==="fertig"||me.status==="abgebrochen")h+='<button class="btn sec" data-a="newreg">'+esc(t.newreg)+'</button>';
+  return h+'</div>';
+}
+function v(id){var e=document.getElementById(id);return e?e.value.trim():""}
+function grab(){
+  var d=F.data;
+  if(document.getElementById("d_name")){
+    d.name=v("d_name");d.trk=v("d_trk").toUpperCase();d.trl=v("d_trl").toUpperCase();d.tel=v("d_tel");d.firma=v("d_firma");d.veh=v("d_veh");d.kunde=v("d_kunde");d.ref=v("d_ref");
+    d.keineKuehlung=document.getElementById("d_nocool").checked;d.sollT=v("d_soll");d.istT=v("d_ist");d.cEmpty=document.getElementById("d_empty").checked;d.cCool=document.getElementById("d_cool").checked;
+  }
+}
+/* Unterschrift */
+var sigCtx=null,drawing=false;
+function initSig(){
+  var c=document.getElementById("sig");if(!c)return;sigCtx=c.getContext("2d");sigCtx.lineWidth=4;sigCtx.lineCap="round";sigCtx.strokeStyle="#111";F.sigDirty=false;
+  function pos(e){var r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+  c.addEventListener("pointerdown",function(e){drawing=true;c.setPointerCapture(e.pointerId);var p=pos(e);sigCtx.beginPath();sigCtx.moveTo(p[0],p[1])});
+  c.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);sigCtx.lineTo(p[0],p[1]);sigCtx.stroke();F.sigDirty=true});
+  c.addEventListener("pointerup",function(){drawing=false});
+}
+function numOrNull(x){if(x===""||x==null)return null;var n=parseFloat(String(x).replace(",","."));return isNaN(n)?null:n}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-a]");if(!b)return;
+  var a=b.dataset.a;
+  if(view()==="fahrer")return fahrerAction(a,b);
+  if(view()==="toni")return toniAction(a,b);
+});
+function fahrerAction(a,b){
+  var t=T();F.err=null;
+  if(a==="setlang"){F.lang=b.dataset.k;store("lang",F.lang);F.step="data";return renderF()}
+  if(a==="lang"){grab();F.step="lang";return renderF()}
+  if(a==="to_data"){F.step="data";return renderF()}
+  if(a==="to_rules"){
+    grab();var d=F.data;
+    if(!d.name||!d.trk||!d.trl||!d.tel||!d.firma||!d.ref||(!d.keineKuehlung&&(numOrNull(d.sollT)==null||numOrNull(d.istT)==null))){F.err=t.e_fill;return renderF()}
+    if(!d.cEmpty||(!d.keineKuehlung&&!d.cCool)){F.err=t.e_chk;return renderF()}
+    F.step="rules";return renderF();
+  }
+  if(a==="to_sign"){
+    var ok=QCORRECT.every(function(c,i){var r=document.querySelector('input[name="q'+i+'"]:checked');return r&&Number(r.value)===c});
+    if(!ok){F.err=t.e_q;return renderF()}
+    F.step="sign";return renderF();
+  }
+  if(a==="clearsig"){var c=document.getElementById("sig");sigCtx.clearRect(0,0,c.width,c.height);F.sigDirty=false;return}
+  if(a==="send"){
+    var all=["ok1","ok2","ok3"].every(function(i){return document.getElementById(i).checked});
+    if(!all||!F.sigDirty){F.err=t.e_sig;return renderF()}
+    if(!db){F.err=t.fail;return renderF()}
+    var d2=F.data,c2=document.getElementById("sig");
+    var sig=exportSig(c2);
+    document.getElementById("sendbtn").disabled=true;
+    rpc("lkw_register",{p:{name:d2.name,trk:d2.trk,trl:d2.trl,tel:d2.tel,firma:d2.firma,veh:VEH_DE[Number(d2.veh)||0],
+      kunde:d2.kunde==="STADT"?"Stadt / Garten-Center":d2.kunde==="SONST"?"Sonstige":d2.kunde,ref:d2.ref,
+      keine_kuehlung:!!d2.keineKuehlung,soll_t:numOrNull(d2.sollT),ist_t:numOrNull(d2.istT),c_empty:true,c_cool:!!d2.cCool,
+      lang:F.lang,regeln_version:REGELN_VERSION,sig:sig}}).then(function(r){
+      F.myId=r.id;F.myTok=r.token;store("myid",r.id);store("mytok",r.token);F.step="wait";F.data={};F.lastSig=null;route();
+    }).catch(function(){F.err=t.fail;renderF()});
+    return;
+  }
+  if(a==="confirm"&&F.me){rpc("lkw_confirm",{p_id:F.myId,p_token:F.myTok}).then(function(){F.lastSig=null;return fetchMe()}).catch(function(){F.err=t.fail;renderF()});return}
+  if(a==="leave"&&F.me){rpc("lkw_leave",{p_id:F.myId,p_token:F.myTok}).then(function(){F.lastSig=null;return fetchMe()}).catch(function(){F.err=t.fail;renderF()});return}
+  if(a==="star"){F.fb=Number(b.dataset.n);return renderF()}
+  if(a==="fbsend"&&F.me){rpc("lkw_feedback",{p_id:F.myId,p_token:F.myTok,p_fb:F.fb,p_text:v("fbt")}).then(function(){F.lastSig=null;return fetchMe()}).catch(function(){F.err=t.fail;renderF()});return}
+  if(a==="newreg"){F.myId=null;F.myTok=null;F.me=null;F.lastSig=null;store("myid",null);store("mytok",null);F.step="data";F.data={};F.fb=0;lastStatus=null;document.title="Rampenleitsystem Baum";route()}
+}
+function exportSig(c){
+  var o=document.createElement("canvas");o.width=320;o.height=130;var x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,320,130);x.drawImage(c,0,0,320,130);return o.toDataURL("image/png");
+}
+
+/* ====================== TONI ====================== */
+var TS={pending:null,fin:null,tab:"queue"};
+function startToni(){
+  if(!db){$app.innerHTML='<div class="tw"><div class="empty">Verbindung wird aufgebaut…</div></div>';return}
+  if(!canEdit){renderLogin();return}
+  unsub.push(today(renderT));
+  unsub.push(watchCfg(renderT));
+  function hb(){sb.from("betrieb").update({hb:new Date().toISOString()}).eq("id",1).then(function(){})}
+  hb();ticker=setInterval(hb,30000);
+}
+function nowrow(d){return d.status==="wartet"?mins(d.ts):mins(d.tAuf||d.ts)}
+function rampOcc(n){return rows.filter(function(r){return active(r)&&r.rampe===n})[0]}
+function renderT(){
+  var ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&$app.contains(ae))return;
+  var q=rows.filter(function(r){return r.status==="wartet"});
+  var act=rows.filter(active),done=rows.filter(function(r){return r.status==="fertig"});
+  var h='<div class="tw"><div class="bar"><h1>Verladung · Toni</h1><div class="stats">'
+   +st(q.length,"Wartend")+st(act.length,"An Rampen")+st(done.length,"Fertig heute")+'</div>'
+   +'<div><a class="sm" href="#anzeige" target="_blank" rel="noopener">Hallen-Anzeige öffnen</a> <button class="sm" data-a="csv">Protokoll als CSV</button></div></div>';
+  h+='<div class="cfg"><span class="pill '+(isOpen()?"p-ok":"p-bad")+'">'+(isOpen()?"Verladung besetzt":"nicht besetzt")+'</span>'
+   +'<label>Toleranz Temperatur ± °C<input id="cfg_tol" type="number" step="0.5" value="'+esc(cfg.tol)+'"></label>'
+   +'<label class="u">Adresse für den QR-Code<input id="cfg_url" value="'+esc(cfg.url)+'"></label><button class="sm" data-a="savecfg">Speichern</button>'
+   +'<label class="u">Link für die Mitarbeiter-App (nur lesen)<input id="intern_link" readonly value="'+esc(((CFG.APP_URL||location.origin))+"/#intern/"+cfg.key)+'"></label><button class="sm" data-a="copyintern">Link kopieren</button><button class="sm" data-a="logout">Abmelden</button></div>';
+  h+='<div class="ramps">'+RAMPEN.map(function(n){var d=rampOcc(n),late=d&&d.status==="aufgerufen"&&Date.now()-d.tAuf>CALL_LIMIT;
+    return '<div class="ramp'+(d?" busy":"")+(late?" late":"")+'"><div class="n">Rampe '+n+'</div>'+(d?'<span class="plate">'+esc(d.trk)+'</span><small>'+esc(d.firma)+' · '+esc(d.kunde)+'</small><span class="pill p-'+d.status+'">'+esc(L.de.s[d.status])+(late?" · nicht bestätigt!":"")+'</span><small>'+mins(d.tAuf)+' min seit Aufruf</small>':'<small>frei</small>')+'</div>'}).join("")+'</div>';
+  if(TS.pending){var p=rows.filter(function(r){return r.id===TS.pending.id})[0];if(p)h+='<div class="reason"><strong>Nr. '+esc(p.nr)+' → Rampe '+TS.pending.rampe+': Grund erforderlich</strong><div>'+esc(TS.pending.why.join(" · "))+'</div><select id="why"><option value="">Bitte Grund wählen</option><option>Termin- oder Kühlware-Priorität</option><option>Rampe passt nur für diesen Auftrag</option><option>Vorherige Fahrer sind nicht bereit</option><option>Temperaturabweichung geprüft, freigegeben</option><option>Sonstiges (siehe Notiz)</option></select><div class="acts"><button class="sm go" data-a="okwhy">Aufrufen</button><button class="sm" data-a="nowhy">Abbrechen</button></div></div>'}
+  h+='<div class="cols"><div><h2>Warteschlange</h2><div class="list">'+(q.length?q.map(function(d){return rowQ(d,q)}).join(""):'<div class="empty">Niemand wartet. Neue Anmeldungen erscheinen hier sofort.</div>')+'</div></div>'
+   +'<div><h2>An der Rampe</h2><div class="list">'+(act.length?act.map(rowA).join(""):'<div class="empty">Keine Rampe belegt.</div>')+'</div><h2 style="margin-top:16px">Fertig heute</h2><div class="list">'+(done.length?done.slice().reverse().map(rowD).join(""):'<div class="empty">Noch keine abgeschlossene Verladung.</div>')+'</div></div></div></div>';
+  h=h.replace(/<\/div><\/div><\/div>$/,'</div></div>'+protokoll()+'</div>');
+  $app.innerHTML=h;
+}
+function protokoll(){
+  var l=TS.plist;
+  return '<div><h2>Besucherprotokoll (Nachweis, welcher LKW da war)</h2><div class="cfg"><label>Tag<input id="pd" type="date" value="'+esc(TS.pday||new Date().toISOString().slice(0,10))+'"></label><button class="sm go" data-a="loadday">Tag laden</button>'+(l?'<button class="sm" data-a="csvday">Dieses Protokoll als CSV</button>':'')+'</div>'
+   +(l?(l.length?'<div class="list">'+l.map(function(d){return '<div class="row dim"><div class="h"><span class="nr">'+esc(d.nr)+'</span><span class="plate">'+esc(d.trk)+'</span><strong>'+esc(d.firma)+'</strong><span class="pill p-fertig">'+hm(d.ts)+' bis '+hm(d.tAb||d.tFertig)+'</span></div><div class="meta">'+esc(d.name)+' · '+esc(d.kunde)+' · Unterweisung '+esc(d.regelnVersion)+' unterschrieben · '+esc(L.de.s[d.status]||d.status)+'</div></div>'}).join("")+'</div>':'<div class="empty">An diesem Tag gab es keine Anmeldung.</div>'):'')+'</div>';
+}
+function st(n,l){return '<div class="stat"><b>'+n+'</b><span>'+l+'</span></div>'}
+function chips(d){var ts=tstate(d);return '<span class="pill p-'+ts.k+'">'+esc(ts.t)+'</span> <span class="pill p-ok">Check ok</span> <span class="pill p-ok">Unterweisung '+esc(d.regelnVersion)+' · '+esc((L[d.lang]||{n:d.lang}).n)+'</span>'}
+function rowQ(d,q){
+  var free=RAMPEN.filter(function(n){return !rampOcc(n)});
+  return '<div class="row"><div class="h"><span class="nr">'+esc(d.nr)+'</span><span class="plate">'+esc(d.trk)+'</span><strong>'+esc(d.firma)+'</strong><span class="pill p-wartet">wartet '+mins(d.ts)+' min</span></div>'
+   +'<div class="meta">'+esc(d.name)+' · '+esc(d.veh)+' · '+esc(d.kunde)+' · '+esc(d.ref)+' · Tel. '+esc(d.tel)+' · Anmeldung '+hm(d.ts)+'</div><div>'+chips(d)+'</div>'
+   +'<div class="acts">'+(free.length?free.map(function(n){return '<button class="sm go" data-a="assign" data-id="'+d.id+'" data-r="'+n+'">Rampe '+n+'</button>'}).join(""):'<span class="meta">Alle Rampen belegt</span>')
+   +'<button class="sm bad" data-a="cancel" data-id="'+d.id+'">Nicht erschienen</button></div></div>';
+}
+function rowA(d){
+  var next=d.status==="bestaetigt"?["dock","Angedockt"]:d.status==="angedockt"?["load","Beladung gestartet"]:d.status==="beladen"?["fin","Fertig melden"]:null;
+  var late=d.status==="aufgerufen"&&Date.now()-d.tAuf>CALL_LIMIT;
+  var h='<div class="row"><div class="h"><span class="nr">R'+esc(d.rampe)+'</span><span class="plate">'+esc(d.trk)+'</span><strong>'+esc(d.firma)+'</strong><span class="pill p-'+d.status+'">'+esc(L.de.s[d.status])+'</span></div>'
+   +'<div class="meta">Nr. '+esc(d.nr)+' · '+esc(d.name)+' · '+esc(d.kunde)+' · Aufruf '+hm(d.tAuf)+' · bestätigt '+hm(d.tBest)+' · angedockt '+hm(d.tDock)+(d.skipReason?' · Grund: '+esc(d.skipReason):'')+'</div><div>'+chips(d)+'</div>'
+   +(late?'<div class="msg bad">Seit '+mins(d.tAuf)+' min nicht bestätigt. Fahrer anrufen: '+esc(d.tel)+'</div>':'');
+  if(TS.fin===d.id)h+='<div class="cfg"><label>Temperatur beim Abschluss (°C)<input id="fin_t" type="number" step="0.5"></label><button class="sm go" data-a="finok" data-id="'+d.id+'">Speichern und fertig</button><button class="sm" data-a="fincancel">Abbrechen</button></div>';
+  h+='<div class="acts">'+(next?'<button class="sm go" data-a="'+next[0]+'" data-id="'+d.id+'">'+next[1]+'</button>':'')+'<button class="sm" data-a="back" data-id="'+d.id+'">Zurück in die Schlange</button><a class="sm" href="tel:'+esc(d.tel)+'">Anrufen</a></div></div>';
+  return h;
+}
+function rowD(d){
+  return '<div class="row dim"><div class="h"><span class="nr">'+esc(d.nr)+'</span><span class="plate">'+esc(d.trk)+'</span><strong>'+esc(d.firma)+'</strong><span class="pill p-fertig">R'+esc(d.rampe)+' · '+mins(d.ts,d.tFertig)+' min gesamt</span></div><div class="meta">'+esc(d.kunde)+' · Temperatur Anmeldung '+(d.keineKuehlung?"–":esc(d.istT)+" °C")+', Abschluss '+(d.istTEnde==null?"–":esc(d.istTEnde)+" °C")+(d.fb?' · Feedback '+d.fb+'★':'')+'</div></div>';
+}
+function toniAction(a,b){
+  var id=b.dataset.id,d=rows.filter(function(r){return r.id===id})[0],now=Date.now();
+  if(a==="assign"&&d){
+    var r=Number(b.dataset.r),why=[];
+    var first=rows.filter(function(x){return x.status==="wartet"})[0];
+    if(first&&first.id!==d.id)why.push("Reihenfolge: Nr. "+first.nr+" wartet länger");
+    if(tstate(d).k!=="ok")why.push("Temperatur: "+tstate(d).t);
+    if(why.length){TS.pending={id:id,rampe:r,why:why};return renderT()}
+    return upd(id,{status:"aufgerufen",rampe:r,tAuf:now});
+  }
+  if(a==="okwhy"&&TS.pending){var w=document.getElementById("why").value;if(!w)return;var p=TS.pending;TS.pending=null;return upd(p.id,{status:"aufgerufen",rampe:p.rampe,tAuf:now,skipReason:w+" ("+p.why.join("; ")+")"})}
+  if(a==="nowhy"){TS.pending=null;return renderT()}
+  if(a==="cancel")return upd(id,{status:"abgebrochen"});
+  if(a==="dock")return upd(id,{status:"angedockt",tDock:now});
+  if(a==="load")return upd(id,{status:"beladen",tLoad:now});
+  if(a==="fin"){TS.fin=id;return renderT()}
+  if(a==="fincancel"){TS.fin=null;return renderT()}
+  if(a==="finok"){var t=numOrNull(v("fin_t"));TS.fin=null;return upd(id,{status:"fertig",tFertig:now,istTEnde:t})}
+  if(a==="back")return upd(id,{status:"wartet",rampe:null,tAuf:null,tBest:null,tDock:null,tLoad:null});
+  if(a==="savecfg"){cfg.tol=numOrNull(v("cfg_tol"));if(cfg.tol==null)cfg.tol=3;cfg.url=v("cfg_url")||DEFAULT_URL;return sb.from("betrieb").update({tol:cfg.tol,url:cfg.url}).eq("id",1).then(chk).then(renderT)}
+  if(a==="copyintern"){var el=document.getElementById("intern_link");try{navigator.clipboard.writeText(el.value)}catch(e){el.select()}return}
+  if(a==="logout"){sb.auth.signOut().then(function(){canEdit=false;route()});return}
+  if(a==="loadday"){
+    var dv=v("pd");if(!dv||!db)return;
+    sb.from("anmeldungen").select("*").eq("tag",dv).order("nr",{ascending:true}).then(chk).then(function(r){TS.plist=r.data.map(fromRow);TS.pday=dv;renderT()});return;
+  }
+  if(a==="csvday"&&TS.plist)return exportCsv(TS.plist,TS.pday);
+  if(a==="csv")return exportCsv(rows,new Date().toISOString().slice(0,10));
+}
+function exportCsv(list,day){
+  {
+    var head=["Nr","Anmeldung","Fahrer","Zugmaschine","Auflieger","Firma","Fahrzeug","Kunde","Auftrag","Telefon","Sprache","Soll °C","Ist °C bei Anmeldung","Ist °C bei Abschluss","Rampe","Aufruf","Bestätigt","Angedockt","Beladung","Fertig","Wartezeit min","Status","Grund Abweichung","Unterweisung","Feedback","Abfahrt vom Hof","Datum"];
+    var lines=[head].concat(list.map(function(r){return [r.nr,hm(r.ts),r.name,r.trk,r.trl,r.firma,r.veh,r.kunde,r.ref,r.tel,r.lang,r.keineKuehlung?"keine":r.sollT,r.keineKuehlung?"":r.istT,r.istTEnde,r.rampe,hm(r.tAuf),hm(r.tBest),hm(r.tDock),hm(r.tLoad),hm(r.tFertig),r.tAuf?mins(r.ts,r.tAuf):"",r.status,r.skipReason,r.regelnVersion+" unterschrieben",r.fb,hm(r.tAb),new Date(r.ts).toLocaleDateString("de-DE")]}));
+    var csv="﻿"+lines.map(function(l){return l.map(function(c){return '"'+String(c==null?"":c).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
+    var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Verladeprotokoll_"+day+".csv";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  }
+}
+
+/* ====================== INTERN (Mitarbeiter, nur lesen) ====================== */
+function startIntern(){
+  if(!db){$app.innerHTML='<div class="wrap"><div class="empty">Verbindung wird aufgebaut…</div></div>';return}
+  if(!canEdit&&!internKey()){$app.innerHTML='<div class="wrap"><div class="empty">Dieser Link braucht den Schlüssel am Ende der Adresse. Bitte den Link aus der Büro-Ansicht (Toni) kopieren.</div></div>';return}
+  unsub.push(today(renderI));unsub.push(watchCfg(renderI));
+  ticker=setInterval(renderI,30000);
+  renderI();
+}
+function renderI(){
+  if(cfg.badkey&&!canEdit){$app.innerHTML='<div class="wrap"><div class="empty">Der Link ist ungültig. Bitte den aktuellen Link aus der Büro-Ansicht verwenden.</div></div>';return}
+  var q=rows.filter(function(r){return r.status==="wartet"}),act=rows.filter(active),done=rows.filter(function(r){return r.status==="fertig"});
+  function card(d){
+    var s=d.status,txt=L.de.s[s]||s,extra=active(d)?" · Rampe "+esc(d.rampe):"";
+    var when=s==="wartet"?"wartet seit "+hm(d.ts)+" ("+mins(d.ts)+" min)":s==="fertig"?hm(d.ts)+" bis "+hm(d.tFertig):"angemeldet "+hm(d.ts);
+    return '<div class="row"><div class="h"><span class="nr">'+esc(d.nr)+'</span><span class="plate">'+esc(d.trk)+'</span><strong>'+esc(d.firma)+'</strong><span class="pill p-'+esc(s)+'">'+esc(txt)+extra+'</span></div><div class="meta">'+esc(d.kunde)+' · '+esc(d.veh)+' · '+when+'</div></div>';
+  }
+  var h='<div class="wrap" style="max-width:720px"><div class="brand"><div><small>Baum Gartenbau · intern</small><h1>LKW heute</h1></div><span class="pill '+(isOpen()?"p-ok":"p-warn")+'">'+(isOpen()?"Verladung besetzt":"nicht besetzt")+'</span></div>'
+   +'<div class="stats">'+st(q.length,"Wartend")+st(act.length,"An Rampen")+st(done.length,"Fertig")+st(rows.length,"Angemeldet heute")+'</div>'
+   +(act.length?'<h2>An der Rampe</h2><div class="list">'+act.map(card).join("")+'</div>':'')
+   +'<h2>Warteschlange</h2><div class="list">'+(q.length?q.map(card).join(""):'<div class="empty">Kein LKW wartet.</div>')+'</div>'
+   +(done.length?'<h2>Fertig heute</h2><div class="list">'+done.slice().reverse().map(card).join("")+'</div>':'')
+   +'<div class="meta">Aktualisiert sich selbst. Nur zur Ansicht, ohne Fahrerdaten.</div></div>';
+  $app.innerHTML=h;
+}
+
+/* ====================== ANZEIGE ====================== */
+function startAnzeige(){
+  if(!db){$app.innerHTML='<div class="wrap"><div class="empty">Verbindung wird aufgebaut…</div></div>';return}
+  if(!canEdit){renderLogin();return}
+  document.body.classList.add("tv");
+  unsub.push(today(renderA));unsub.push(watchCfg(renderA));
+  ticker=setInterval(renderA,10000);
+  var n=new Date(),r=new Date(n);r.setHours(3,0,0,0);if(r<=n)r.setDate(r.getDate()+1);
+  setTimeout(function(){if(view()==="anzeige")location.reload()},r-n);
+}
+var qrFor=null;
+function renderA(){
+  var q=rows.filter(function(r){return r.status==="wartet"}).slice(0,9);
+  var log=rows.filter(function(r){return r.tBest}).sort(function(a,b){return b.tBest-a.tBest}).slice(0,5);
+  var h='<div class="tvw"><div class="tvh"><h1>Verladung · Baum Gartenbau</h1><div class="clk">'+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+'</div></div><div class="tvg">'
+  +RAMPEN.map(function(n){var d=rampOcc(n);
+    if(!d)return '<div class="tvr frei"><div class="n">Rampe '+n+'</div><div class="k">frei</div></div>';
+    var late=d.status==="aufgerufen"&&Date.now()-d.tAuf>CALL_LIMIT,ts=tstate(d);
+    return '<div class="tvr s-'+d.status+(late?" late":"")+'"><div class="n">Rampe '+n+' · '+esc(L.de.s[d.status])+(d.status==="aufgerufen"?" · wartet auf Bestätigung":"")+'</div><div class="k">'+esc(d.trk)+'</div><div class="i">'+esc(d.firma)+' · '+esc(d.kunde)+'</div><div class="i">'+(d.keineKuehlung?"ohne Kühlung":"Soll "+esc(d.sollT)+" °C · Ist "+esc(d.istT)+" °C")+' · seit '+mins(d.tAuf)+' min</div></div>'}).join("")
+  +'</div><div class="tvb"><div class="tvq"><h2>Warteschlange</h2>'
+  +(q.length?q.map(function(d){return '<div class="tvqr"><span class="nr">'+esc(d.nr)+'</span><span class="kz">'+esc(d.trk)+'</span><span>'+esc(d.firma)+' · '+esc(d.kunde)+'</span><span>'+mins(d.ts)+' min</span></div>'}).join(""):'<div class="tvqr"><span></span><span>Keine Fahrzeuge in der Schlange</span><span></span><span></span></div>')
+  +'</div><div class="tvs"><h2>Bestätigungen</h2><div class="tvlog">'+(log.length?log.map(function(d){return '<div>'+hm(d.tBest)+' · Rampe '+esc(d.rampe)+' bestätigt · '+esc(d.trk)+'</div>'}).join(""):'<div>Noch keine Bestätigung heute</div>')+'</div>'
+  +'<div class="tvqr2"><div id="qr"></div><div><b>Ohne Anmeldung keine Verladung.</b><br>No check-in, no loading · Bez rejestracji brak załadunku · Fără înregistrare nu se încarcă<br>QR-Code scannen · Scan the code</div></div></div></div>'
+  +(isOpen()?'':'<div class="tvclosed">Verladung derzeit nicht besetzt</div>')+'</div>';
+  $app.innerHTML=h;
+  var el=document.getElementById("qr");
+  if(el&&window.QRCode){try{new QRCode(el,{text:cfg.url||DEFAULT_URL,width:200,height:200})}catch(e){}}
+}
+
+/* ====================== Start ====================== */
+route();
+if(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_URL.indexOf("DEIN")<0&&CFG.SUPABASE_ANON_KEY){
+  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);db=true;
+  sb.auth.getSession().then(function(r){canEdit=!!(r.data&&r.data.session);route()});
+  sb.auth.onAuthStateChange(function(ev,sess){var c=!!sess;if(c!==canEdit&&view()!=="fahrer"){canEdit=c;route()}else if(c!==canEdit){canEdit=c}});
+}else{
+  $app.innerHTML='<div class="wrap"><div class="empty">Die Verbindung zur Datenbank ist noch nicht eingerichtet (config.js).</div></div>';
+}
+})();
+</script>
+</body></html>
