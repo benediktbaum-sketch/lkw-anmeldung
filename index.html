@@ -47,8 +47,12 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem
 .check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;font-size:1rem}.check input{width:24px;height:24px;margin-top:2px;flex:none}
 .rules{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 #sig{width:100%;height:130px;background:#fff;border:1px dashed var(--muted);border-radius:4px;touch-action:none;display:block}
+.ready{background:#01333e;color:#fff;border-radius:6px;padding:14px 16px;font-weight:500}.ready b{display:block;font:700 1.8rem/1.1 var(--display);text-transform:uppercase;margin-bottom:4px}
+.live2{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.live2 div{border:2px solid var(--brand);border-radius:6px;padding:10px 6px}.live2 span{display:block;font-size:.85rem;color:var(--muted)}.live2 strong{display:block;font:700 3.6rem/1 var(--display)}
+.conn{text-align:center;font-size:.85rem;color:var(--muted)}.conn.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--brand);margin-right:6px;animation:pl 1.4s ease-in-out infinite}.conn.off{color:var(--bad);font-weight:700}
 .bignr{font:700 5rem/1 var(--display);text-align:center}
 .callbox{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.callbox .nowh{font:700 1.9rem/1.15 var(--display)}
 .callbox .r{font:700 3.2rem/1 var(--display);text-transform:uppercase}
 .stars{display:flex;gap:6px;justify-content:center}.stars button{font-size:2.2rem;background:none;border:0;color:var(--muted);padding:0 4px}.stars button.on{color:#d49a00}
 .nav{display:flex;gap:10px}.nav .btn{flex:1}
@@ -205,6 +209,7 @@ az:{n:"Azərbaycan dili",fl:"🇦🇿",title:"Sürücü qeydiyyatı",sub:"Yükl�
  closed:"Yükləmə hazırda işləmir. Yenə də əvvəlcədən qeydiyyatdan keçə bilərsiniz.",fail:"Saxlanmadı. Yenidən cəhd edin.",loading:"Qoşulur…"},
 tr:{"n":"Türkçe","fl":"🇹🇷","title":"Sürücü kaydı","sub":"Yükleme Baum Gartenbau","lang":"Dil seçin","f_name":"Sürücünün adı","f_trk":"Çekici plakası","f_trl":"Dorse plakası","f_tel":"Cep telefonu numarası","f_firma":"Nakliye şirketi","f_veh":"Araç tipi","f_kunde":"Müşteri / varış yeri","f_ref":"Tur numarası (ve yer / mağaza)","f_soll":"Nakliye emrine göre sipariş sıcaklığı (°C)","f_ist":"Yük bölmesindeki güncel sıcaklık (°C)","f_nocool":"Bu sipariş soğutma gerektirmiyor","veh":["Tır (çekici + dorse)","Frigorifik","Tenteli","Van / Sprinter","Değiştirilebilir kasa","Diğer"],"stadt":"Şehir / bahçe merkezi","sonst":"Diğer","c_h":"Rampaya yanaşmadan önce araç kontrolü","c_empty":"Yük alanı boş ve süpürülmüş. Kamyonda hiçbir şey kalmadı.","c_cool":"Soğutma sipariş sıcaklığına ayarlı ve zaten çalışıyor.","next":"İleri","back":"Geri","r_h":"Güvenlik talimatları","r":["Lütfen yol kenarında sıraya giriniz. Kayıt sırasına göre çağrılacak ve bir rampaya yönlendirileceksiniz. Yalnızca çağrıldıktan ve telefonda rampanızı onayladıktan sonra yanaşın.","Kamyon, rampaya yanaşmadan önce boşaltılmış olmalıdır (palet, kayış, çöp çıkarılmalı). Rampaya yalnızca kapalı arka kapılarla yaklaşınız. Dorse düz durmalıdır. Uygunsuz dorseli kamyonlar en son yüklenir.","Yanaşmadan önce soğutmayı çalıştırın ve yükleme boyunca açık bırakın. Yükleme sonrasında hedef sıcaklığı ayarlayın. Sıcaklıklar kaydedilir.","Sürücüler yüklemeye aktif olarak yardım eder ve yükü kendileri sabitler.","Yüklemeden sonra rampadan sağa çıkın. Sahadan yalnızca Südring yönündeki çıkıştan ayrılın ve levhaları takip edin.","Sahada yalnızca adım hızıyla gidin. Forklift ve yayalar önceliklidir. Yükleme sırasında motor kapalı. Yükleme alanında reflektörlü yelek giyin, kulaklık takmayın, asla araç ile rampa arasında durmayın.","Sabit molalar: 10:00–10:15 ve 13:00–13:45.","Hasar veya sorunları hemen bildirin. Acil durum 112. İlk yardım çantası ve yangın söndürücü rampadadır."],"ok1":"Güvenlik talimatlarını okudum.","ok2":"Talimatları anladım.","ok3":"Bunlara uymayı taahhüt ediyorum.","sig":"İmza","clear":"Sil","send":"Kayıt ol","e_fill":"Lütfen tüm zorunlu alanları doldurun.","e_chk":"Lütfen araç kontrolünün her iki maddesini onaylayın. Boş yük alanı ve ayarlı soğutma olmadan yanaşamazsınız.","e_sig":"Lütfen üç onayı da işaretleyin ve imzalayın.","w_nr":"Numaranız","w_pos":"Önünüzdeki araçlar: {n}","w_hint":"Çağrılana kadar rampaya gitmeyin. Yol kenarında sıraya girin, numaranızı içeren bir tabelayı ön cama görünür şekilde koyun ve bu sayfayı açık tutun.","s":{"wartet":"Bekliyor","aufgerufen":"Çağrıldı","bestaetigt":"Onaylandı","angedockt":"Rampada","beladen":"Yükleniyor","fertig":"Tamam","abgebrochen":"İptal"},"call":"Lütfen {n} numaralı rampaya gidin","conf":"Onaylıyorum: {n} numaralı rampaya gidiyorum","confd":"Onaylandı. {n} numaralı rampaya yavaşça gidin ve yalnızca orada yanaşın.","done":"Tamamlandı. İyi yolculuklar!","fb_h":"Bugün nasıldı?","fb_t":"Not (isteğe bağlı)","fb_send":"Gönder","fb_thx":"Geri bildiriminiz için teşekkürler.","newreg":"Yeni kayıt","closed":"Yükleme şu anda görevli bulundurmuyor. Yine de ön kayıt yaptırabilirsiniz.","fail":"Kaydedilmedi. Lütfen tekrar deneyin.","loading":"Bağlanıyor…"}
 };
+var WT={"de": {"now": "Sie sind jetzt dran!", "ready": "Halten Sie sich bereit!", "keep": "Lassen Sie diese Seite geöffnet und schauen Sie immer wieder darauf. Nur hier sehen Sie Ihren Aufruf.", "pos": "Ihre Position in der Reihe", "waited": "Minuten gewartet", "live": "Verbunden · aktualisiert sich von selbst", "offline": "Keine Verbindung. Bitte Internet prüfen.", "awake": "Ihr Bildschirm bleibt an.", "asleep": "Bitte lassen Sie Ihren Bildschirm nicht ausgehen."}, "en": {"now": "It's your turn now!", "ready": "Be ready!", "keep": "Keep this page open and check it again and again. Your call appears only here.", "pos": "Your position in the queue", "waited": "Minutes waited", "live": "Connected · updates by itself", "offline": "No connection. Please check your internet.", "awake": "Your screen stays on.", "asleep": "Please do not let your screen switch off."}, "pl": {"now": "Teraz Twoja kolej!", "ready": "Bądź w gotowości!", "keep": "Zostaw tę stronę otwartą i regularnie na nią patrz. Tylko tutaj zobaczysz wezwanie.", "pos": "Twoje miejsce w kolejce", "waited": "Minuty oczekiwania", "live": "Połączono · odświeża się samo", "offline": "Brak połączenia. Sprawdź internet.", "awake": "Ekran pozostaje włączony.", "asleep": "Nie pozwól, aby ekran się wyłączył."}, "ro": {"now": "Acum este rândul dumneavoastră!", "ready": "Fiți pregătit!", "keep": "Păstrați această pagină deschisă și verificați-o des. Doar aici vedeți când sunteți chemat.", "pos": "Poziția dumneavoastră la rând", "waited": "Minute de așteptare", "live": "Conectat · se actualizează singur", "offline": "Fără conexiune. Verificați internetul.", "awake": "Ecranul rămâne aprins.", "asleep": "Vă rugăm să nu lăsați ecranul să se stingă."}, "uk": {"now": "Зараз ваша черга!", "ready": "Будьте готові!", "keep": "Не закривайте цю сторінку та регулярно перевіряйте її. Виклик з’явиться лише тут.", "pos": "Ваше місце в черзі", "waited": "Хвилин очікування", "live": "Підключено · оновлюється саме", "offline": "Немає з’єднання. Перевірте інтернет.", "awake": "Екран залишається увімкненим.", "asleep": "Не дозволяйте екрану вимикатися."}, "az": {"now": "İndi növbə sizindədir!", "ready": "Hazır olun!", "keep": "Bu səhifəni açıq saxlayın və tez-tez baxın. Çağırışınız yalnız burada görünür.", "pos": "Növbədəki yeriniz", "waited": "Gözləmə dəqiqəsi", "live": "Qoşulub · özü yenilənir", "offline": "Bağlantı yoxdur. İnterneti yoxlayın.", "awake": "Ekranınız açıq qalır.", "asleep": "Zəhmət olmasa ekranın sönməsinə imkan verməyin."}, "tr": {"now": "Şimdi sıra sizde!", "ready": "Hazır olun!", "keep": "Bu sayfayı açık tutun ve sık sık bakın. Çağrınız yalnızca burada görünür.", "pos": "Sıradaki yeriniz", "waited": "Beklenen dakika", "live": "Bağlı · kendiliğinden güncellenir", "offline": "Bağlantı yok. Lütfen interneti kontrol edin.", "awake": "Ekranınız açık kalıyor.", "asleep": "Lütfen ekranınızın kapanmasına izin vermeyin."}};
 var LEAVE={de:"Ich verlasse jetzt den Hof",en:"I am leaving the yard now",pl:"Opuszczam teraz plac",ro:"Părăsesc acum curtea",uk:"Я залишаю територію",az:"Həyəti tərk edirəm",tr:"Sahadan çıkıyorum"};
 var ORDER=["de","en","pl","ro","uk","az","tr"];
 
@@ -325,15 +330,15 @@ function T(){return L[F.lang||"de"]}
 function startFahrer(){
   if(!db){$app.innerHTML='<div class="wrap"><div class="empty">'+esc(L.de.loading)+'</div></div>';return}
   unsub.push(watchCfg(softF));
-  if(F.myId&&F.myTok){F.step="wait";unsub.push(pollEvery(fetchMe,4000))}
+  if(F.myId&&F.myTok){F.step="wait";unsub.push(pollEvery(fetchMe,4000));var lt=setInterval(liveTick,1000);unsub.push(function(){clearInterval(lt)})}
   else if(!F.lang)F.step="lang";else if(F.step==="wait"||F.step==="lang")F.step=F.lang?"data":"lang";
   renderF();
 }
 function fetchMe(){
   return rpc("lkw_me",{p_id:F.myId,p_token:F.myTok}).then(function(d){
     if(!d){F.me=null;F.myId=null;F.myTok=null;store("myid",null);store("mytok",null);F.step="lang";renderF();return}
-    var sg=JSON.stringify(d);if(sg===F.lastSig)return;F.lastSig=sg;
-    F.me=fromRow(d);F.ahead=d.ahead||0;renderF();onMeChange();
+    F.lastOk=Date.now();var sg=JSON.stringify(d);if(sg===F.lastSig){liveTick();return}F.lastSig=sg;
+    F.me=fromRow(d);F.ahead=d.ahead||0;renderF();onMeChange();liveTick();
   });
 }
 function softF(){if(F.step==="lang")renderF()}
@@ -342,7 +347,7 @@ function onMeChange(){
   if(!F.me)return;
   if(F.me.status==="aufgerufen"&&lastStatus!=="aufgerufen"){
     try{navigator.vibrate&&navigator.vibrate([400,200,400,200,600])}catch(e){}
-    try{var a=new (window.AudioContext||window.webkitAudioContext)();var o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(function(){o.stop()},500)}catch(e){}
+    try{var a=audio();var o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(function(){o.stop()},500)}catch(e){}
     try{document.title="➜ Rampe "+F.me.rampe}catch(e){}
   }
   if(F.me.status!=="aufgerufen"){try{document.title="Rampenleitsystem Baum"}catch(e){}}
@@ -392,10 +397,13 @@ function renderWait(t){
   var h='<div class="card"><div style="text-align:center"><div>'+esc(t.w_nr)+'</div><div class="bignr">'+esc(me.nr)+'</div><span class="plate">'+esc(me.trk)+'</span> <span class="pill p-'+esc(me.status)+'">'+esc(t.s[me.status]||me.status)+'</span>'
    +'<div class="meta" style="margin-top:8px;color:var(--muted)">'+esc(new Date(me.ts).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}))+' · '+esc(me.name)+'<br>✔ '+esc(t.ok1)+' ✔ '+esc(t.ok2)+' ✔ '+esc(t.ok3)+' ('+esc(me.regelnVersion)+')</div></div>';
   if(me.status==="wartet"){
-    var ahead=F.ahead||0;
-    h+='<div class="msg warn">'+esc(t.w_pos.replace("{n}",ahead))+'<br><span style="font-weight:400">'+esc(t.w_hint)+'</span></div>';
+    var ahead=F.ahead||0,w=WT[F.lang||"de"];
+    h+='<div class="ready"><b>'+esc(w.ready)+'</b>'+esc(w.keep)+'</div>'
+     +'<div class="live2"><div><span>'+esc(w.pos)+'</span><strong>'+(ahead+1)+'</strong></div><div><span>'+esc(w.waited)+'</span><strong id="w_min">'+mins(me.ts)+'</strong></div></div>'
+     +'<div class="conn" id="w_conn"></div><div class="conn" id="w_awake"></div>'
+     +'<div class="msg warn">'+esc(t.w_pos.replace("{n}",ahead))+'<br><span style="font-weight:400">'+esc(t.w_hint)+'</span></div>';
   }else if(me.status==="aufgerufen"){
-    h+='<div class="callbox pulse"><div>'+esc(t.call.replace("{n}",""))+'</div><div class="r">'+esc(me.rampe)+'</div><button class="btn" data-a="confirm">'+esc(t.conf.replace("{n}",me.rampe))+'</button></div>';
+    h+='<div class="callbox pulse"><div class="nowh">'+esc(WT[F.lang||"de"].now)+'</div><div>'+esc(t.call.replace("{n}",""))+'</div><div class="r">'+esc(me.rampe)+'</div><button class="btn" data-a="confirm">'+esc(t.conf.replace("{n}",me.rampe))+'</button></div>';
   }else if(me.status==="bestaetigt"||me.status==="angedockt"||me.status==="beladen"){
     h+='<div class="msg ok">'+esc(t.confd.replace("{n}",me.rampe))+'</div>';
   }else if(me.status==="fertig"){
@@ -407,6 +415,25 @@ function renderWait(t){
   if(me.status==="fertig"||me.status==="abgebrochen")h+='<button class="btn sec" data-a="newreg">'+esc(t.newreg)+'</button>';
   return h+'</div>';
 }
+/* Anzeige lebt: Minuten, Verbindung, Bildschirm wach halten */
+var wakeLock=null,wakeBusy=false,audioCtx=null;
+function needAwake(){return view()==="fahrer"&&F.step==="wait"&&F.me&&(F.me.status==="wartet"||F.me.status==="aufgerufen")}
+function keepAwake(){
+  if(wakeLock||wakeBusy||!needAwake()||!navigator.wakeLock||document.visibilityState!=="visible")return;
+  wakeBusy=true;
+  navigator.wakeLock.request("screen").then(function(l){wakeLock=l;wakeBusy=false;l.addEventListener("release",function(){wakeLock=null})},function(){wakeBusy=false});
+}
+function liveTick(){
+  if(!F.me)return;
+  var w=WT[F.lang||"de"],m=document.getElementById("w_min"),c=document.getElementById("w_conn"),a=document.getElementById("w_awake");
+  if(m)m.textContent=mins(F.me.ts);
+  if(c){var off=Date.now()-(F.lastOk||0)>15000;c.className="conn "+(off?"off":"on");c.textContent=off?w.offline:w.live}
+  if(a)a.textContent=wakeLock?w.awake:w.asleep;
+  if(needAwake())keepAwake();else if(wakeLock){wakeLock.release();wakeLock=null}
+}
+function audio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume()}catch(e){}return audioCtx}
+document.addEventListener("pointerdown",function(){if(view()==="fahrer"){audio();keepAwake()}});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&needAwake()){keepAwake();fetchMe().catch(function(){})}});
 function v(id){var e=document.getElementById(id);return e?e.value.trim():""}
 function grab(){
   var d=F.data;
